@@ -67,3 +67,7 @@ If something fails, look at `docker compose logs --tail 50 parcelyard` and `docs
 - Updates: `internal/update` accepts only what the built-in main key has vouched for. Never make it accept more, not even for a test, and never write down where the keys are.
 - Every sign next to a word (`py-info`) has its text under `tips` in `texts.ts`. Add one where somebody could ask "what does that mean?", not everywhere.
 - Nothing private in here: no real domains, server names or people. Examples use `example.org`.
+
+## Releasing
+
+Only the maintainer does that, with `deploy/publish.sh`, which explains itself. Never create a tag or a release, and never touch the keys, without being told to in so many words. A release reaches every server that updates itself.

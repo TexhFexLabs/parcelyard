@@ -2,6 +2,15 @@
 
 One program for macOS, Windows and Linux. It uploads, downloads and shares, for example from a script. Get it on the [releases page](https://github.com/TexhFexLabs/parcelyard/releases/latest).
 
+On the Mac, a program that came through the browser is blocked at first, because it is not signed by Apple. Without the browser it works right away:
+
+```bash
+curl -fsSL https://github.com/TexhFexLabs/parcelyard/releases/download/v0.1.0/parcelyard-0.1.0-macos-arm64.tar.gz | tar -xz
+sudo mv parcelyard-0.1.0-macos-arm64/parcelyard /usr/local/bin/
+```
+
+For an Intel Mac or Linux, change the name of the file to the one on the releases page.
+
 ## Sign in once
 
 Create an API key in the settings, then:

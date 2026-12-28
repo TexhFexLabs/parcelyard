@@ -1,0 +1,15 @@
+# Next to compose.yaml, as compose.override.yaml. Both names have to point to this machine, and ports 80 and 443 have to
+# arrive here. Choose "my own proxy" in the assistant, then write its configuration into a file:
+#   (umask 077; docker compose exec -T parcelyard parcelyard connect template --target parcelyard:8081 > Caddyfile)
+#   docker compose up -d
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+volumes:
+  caddy:

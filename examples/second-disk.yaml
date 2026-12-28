@@ -1,0 +1,9 @@
+# Next to compose.yaml, as compose.override.yaml. The folder has to belong to the user 65532 and have the mode 700:
+#   sudo install -d -o 65532 -g 65532 -m 700 /mnt/hdd/parcelyard
+services:
+  parcelyard:
+    environment:
+      PARCELYARD_MAIN_NAME: ssd
+      PARCELYARD_VOLUMES: hdd=/hdd
+    volumes:
+      - /mnt/hdd/parcelyard:/hdd

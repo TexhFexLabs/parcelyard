@@ -2,14 +2,14 @@
 # Builds everything for a release into release/<version>: the program for macOS, Windows and Linux with checksums.
 # Publishes nothing. The names are those the website links to, see website/content.mjs.
 #   deploy/release.sh 0.1.0
-# The image for both architectures, after signing in at the registry:
-#   docker buildx build --platform linux/amd64,linux/arm64 --build-arg VERSION=0.1.0 -t <registry>/parcelyard:0.1.0 -t <registry>/parcelyard:latest --push .
+# deploy/publish.sh does the rest.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=${1:?Which version? For example: deploy/release.sh 0.1.0}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]] || { echo "A version looks like 0.1.0" >&2; exit 2; }
 out=$PWD/release/$version
 [ ! -e "$out" ] || { echo "$out exists already" >&2; exit 2; }
+export COPYFILE_DISABLE=1 # no files of macOS in the archives
 make ui
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

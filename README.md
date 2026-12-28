@@ -70,6 +70,8 @@ parcelyard link Archive/plan.pdf
 
 `push` and `link` print only the link. More in the [guide](docs/guide/en/command-line.md).
 
+There are [examples](examples/) for GitHub Actions, a second disk and Caddy.
+
 With an agent like Claude Code? [AGENTS.md](AGENTS.md) tells it how to set everything up for you.
 
 ## Taking part

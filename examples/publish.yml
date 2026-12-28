@@ -1,0 +1,26 @@
+# .github/workflows/publish.yml in the repository of your program. Create an API key "only for uploads" in the settings of
+# Parcelyard and save it as the secret PARCELYARD_KEY.
+name: Publish
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: make dist # your own build, puts its files into dist/
+      - name: Get the command line
+        env: { VERSION: 0.1.0 }
+        run: |
+          curl -fsSL "https://github.com/TexhFexLabs/parcelyard/releases/download/v$VERSION/parcelyard-$VERSION-linux-x86_64.tar.gz" | tar -xz
+          mv "parcelyard-$VERSION-linux-x86_64/parcelyard" .
+      - name: Publish
+        env:
+          PARCELYARD_URL: https://files-admin.example.org
+          PARCELYARD_KEY: ${{ secrets.PARCELYARD_KEY }}
+        run: ./parcelyard push dist/* --share Atlas --version "${GITHUB_REF_NAME#v}" --notes @NEWS.md

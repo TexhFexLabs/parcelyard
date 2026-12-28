@@ -1,7 +1,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-// Hell und dunkel: Gespeichert wird nur, was vom System abweicht.
+// Light and dark: only what differs from the system is stored.
 {
   const meta = $('meta[name="color-scheme"]'), system = matchMedia('(prefers-color-scheme: dark)'), button = $('.theme');
   const now = () => (['light', 'dark'].includes(meta.content) ? meta.content : system.matches ? 'dark' : 'light');
@@ -14,13 +14,13 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   addEventListener('storage', (e) => { if (e.key === 'color-scheme') meta.content = e.newValue ?? 'light dark'; });
 }
 
-// Eine Datei wandert in 24 Teilen. Trennt jemand die Verbindung, bleibt liegen, was schon da ist.
-{
+// A file travels in 24 parts. If somebody cuts the connection, what has arrived stays there.
+if ($('.demo')) {
   const demo = $('.demo'), stage = $('.stage', demo), state = $('.state', demo), say = $('[role=status]', demo), plug = $('.plug', demo);
   const from = $$('.from i', demo), to = $$('.to i', demo), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const N = from.length, text = (k) => demo.dataset[k].replace('{n}', sent);
   let sent = 0, mode = 'idle', flight = null, timer = 0, seen = false;
-  const target = () => to[N - 1 - sent]; // unten zuerst, wie im Hof
+  const target = () => to[N - 1 - sent]; // the lowest first, as in a yard
   const show = () => {
     demo.dataset.mode = mode;
     if (mode !== 'idle') state.textContent = text(mode);
@@ -69,7 +69,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && mode === 'idle') { mode = 'run'; show(); } next(); }, { threshold: 0.35 }).observe(stage);
 }
 
-// Kopieren und das eigene System nach oben.
+// Copying, and the own system first.
 {
   const live = $('#copied');
   for (const b of $$('.copy')) {
