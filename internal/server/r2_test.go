@@ -44,8 +44,8 @@ func (b *bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	key, q := strings.TrimPrefix(r.URL.Path, "/halde/"), r.URL.Query()
-	if !strings.Contains(r.Header.Get("Authorization"), "Credential=kennung/") && q.Get("X-Amz-Signature") == "" {
+	key, q := strings.TrimPrefix(r.URL.Path, "/bucket/"), r.URL.Query()
+	if !strings.Contains(r.Header.Get("Authorization"), "Credential=key-id/") && q.Get("X-Amz-Signature") == "" {
 		w.WriteHeader(403)
 		return
 	}
@@ -88,7 +88,7 @@ func (b *bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == "POST" && q.Has("uploads"):
 		type InitiateMultipartUploadResult struct{ Bucket, Key, UploadId string }
 		b.parts[key] = map[string][]byte{}
-		reply(InitiateMultipartUploadResult{"halde", key, key})
+		reply(InitiateMultipartUploadResult{"bucket", key, key})
 	case r.Method == "PUT" && !q.Has("uploadId"):
 		b.objects[key] = body
 		w.Header().Set("ETag", fmt.Sprintf(`"%x"`, md5.Sum(body)))
@@ -106,7 +106,7 @@ func (b *bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			b.objects[key] = append(b.objects[key], b.parts[key][n]...)
 		}
 		delete(b.parts, key)
-		reply(CompleteMultipartUploadResult{"halde", key, "x"})
+		reply(CompleteMultipartUploadResult{"bucket", key, "x"})
 	case r.Method == "DELETE" && q.Has("uploadId"):
 		delete(b.parts, q.Get("uploadId"))
 		w.WriteHeader(204)
@@ -133,11 +133,11 @@ func (b *bucket) count() int {
 }
 
 func newR2Rig(t *testing.T, change func(*config.R2)) (*rig, *bucket) {
-	b := &bucket{objects: map[string][]byte{"parcelyard/verwaist": []byte("alt")}, parts: map[string]map[string][]byte{"parcelyard/halb": {"00001": []byte("x")}}}
+	b := &bucket{objects: map[string][]byte{"parcelyard/orphan": []byte("old")}, parts: map[string]map[string][]byte{"parcelyard/half": {"00001": []byte("x")}}}
 	ts := httptest.NewTLSServer(b)
 	t.Cleanup(ts.Close)
 	r := newRig(t, func(c *config.Config, o *Options) {
-		c.R2 = config.R2{Endpoint: ts.URL, Bucket: "halde", KeyID: "kennung", Secret: "geheim", MaxBytes: 10_000, MinBytes: 1000, MaxReads: 1000, MaxWrites: 1000}
+		c.R2 = config.R2{Endpoint: ts.URL, Bucket: "bucket", KeyID: "key-id", Secret: "secret", MaxBytes: 10_000, MinBytes: 1000, MaxReads: 1000, MaxWrites: 1000}
 		if change != nil {
 			change(&c.R2)
 		}
@@ -155,7 +155,7 @@ func (r *rig) eventually(what string, check func() bool) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	r.t.Fatal("Nicht eingetreten: " + what)
+	r.t.Fatal("did not happen: " + what)
 }
 
 func (r *rig) ready(id string) bool {
@@ -167,15 +167,15 @@ func TestLargePublicSharesComeFromR2(t *testing.T) {
 	t.Parallel()
 	r, b := newR2Rig(t, nil)
 	a := r.admin()
-	r.eventually("Verwaistes ist weg", func() bool { b.mu.Lock(); defer b.mu.Unlock(); return len(b.objects)+len(b.parts) == 0 })
+	r.eventually("the orphans are gone", func() bool { b.mu.Lock(); defer b.mu.Unlock(); return len(b.objects)+len(b.parts) == 0 })
 	data := noise(4000)
-	big, small, secret := a.upload("Groß.zip", data), a.upload("klein.txt", noise(10)), a.upload("geheim.zip", noise(3000))
-	sh := a.share("Offen", nil, big, small)
-	a.share("Geheim", map[string]any{"password": "sesam öffne"}, secret)
-	a.share("Gezählt", map[string]any{"maxDownloads": 5}, secret)
-	r.eventually("Kopie in R2", func() bool { return r.ready(big) })
+	big, small, secret := a.upload("Big.zip", data), a.upload("small.txt", noise(10)), a.upload("secret.zip", noise(3000))
+	sh := a.share("Open", nil, big, small)
+	a.share("Secret", map[string]any{"password": "open sesame ö"}, secret)
+	a.share("Counted", map[string]any{"maxDownloads": 5}, secret)
+	r.eventually("copy in R2", func() bool { return r.ready(big) })
 	if b.count() != 1 {
-		t.Fatalf("%d Objekte in R2", b.count())
+		t.Fatalf("%d objects in R2", b.count())
 	}
 
 	v := r.visitor()
@@ -190,20 +190,20 @@ func TestLargePublicSharesComeFromR2(t *testing.T) {
 	}
 	defer out.Body.Close()
 	if got, _ := io.ReadAll(out.Body); !bytes.Equal(got, data) || !strings.HasPrefix(out.Header.Get("Content-Disposition"), "attachment") {
-		t.Fatalf("Aus R2: %d Bytes, %v", len(got), out.Header)
+		t.Fatalf("from R2: %d bytes, %v", len(got), out.Header)
 	}
 	if res, _ := v.get(sh.link(1), nil); res.StatusCode != 200 {
-		t.Fatalf("Kleine Datei: %d", res.StatusCode)
+		t.Fatalf("small file: %d", res.StatusCode)
 	}
 
 	// Locking the share removes the copy.
 	a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"locked": true}, nil)
-	r.eventually("Kopie entfernt", func() bool { return b.count() == 0 })
+	r.eventually("copy removed", func() bool { return b.count() == 0 })
 	// So does deleting the file.
 	a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"locked": false}, nil)
-	r.eventually("Kopie wieder da", func() bool { return r.ready(big) })
+	r.eventually("copy is back", func() bool { return r.ready(big) })
 	a.want(204, "DELETE", "/api/admin/files/"+big, nil, nil)
-	r.eventually("Kopie entfernt", func() bool { return b.count() == 0 })
+	r.eventually("copy removed", func() bool { return b.count() == 0 })
 }
 
 func TestExpiredShareLeavesR2(t *testing.T) {
@@ -211,11 +211,11 @@ func TestExpiredShareLeavesR2(t *testing.T) {
 	r, b := newR2Rig(t, nil)
 	a := r.admin()
 	id := a.upload("a.zip", noise(2000))
-	a.share("Kurz", map[string]any{"expiresAt": time.Now().Unix() + 2}, id)
-	r.eventually("Kopie in R2", func() bool { return r.ready(id) })
+	a.share("Short", map[string]any{"expiresAt": time.Now().Unix() + 2}, id)
+	r.eventually("copy in R2", func() bool { return r.ready(id) })
 	time.Sleep(2100 * time.Millisecond)
 	r.srv.mirror.Kick() // in operation the comparison runs every five minutes
-	r.eventually("Kopie entfernt", func() bool { return b.count() == 0 })
+	r.eventually("copy removed", func() bool { return b.count() == 0 })
 }
 
 func TestR2StaysBelowCeiling(t *testing.T) {
@@ -226,15 +226,15 @@ func TestR2StaysBelowCeiling(t *testing.T) {
 	for i := range 4 { // 16 kB for a ceiling of 10 kB
 		id := a.upload(fmt.Sprintf("v%d.zip", i), noise(4000+i))
 		ids = append(ids, id)
-		in := map[string]any{"share": "Reihe", "label": fmt.Sprint(i), "files": []any{map[string]any{"fileId": id}}}
+		in := map[string]any{"share": "Series", "label": fmt.Sprint(i), "files": []any{map[string]any{"fileId": id}}}
 		a.want(200, "POST", "/api/admin/publish", in, nil)
-		r.eventually("neueste Version in R2", func() bool { return r.ready(id) })
+		r.eventually("newest version in R2", func() bool { return r.ready(id) })
 	}
-	r.eventually("alte Versionen entfernt", func() bool { return b.count() == 2 && !r.ready(ids[0]) && !r.ready(ids[1]) })
+	r.eventually("old versions removed", func() bool { return b.count() == 2 && !r.ready(ids[0]) && !r.ready(ids[1]) })
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.peak > 10_000 {
-		t.Fatalf("Zeitweise %d Bytes in R2", b.peak)
+		t.Fatalf("at times %d bytes in R2", b.peak)
 	}
 }
 
@@ -243,21 +243,21 @@ func TestR2LimitsPerMonth(t *testing.T) {
 	r, b := newR2Rig(t, func(c *config.R2) { c.MaxReads, c.MaxWrites = 2, 8 })
 	a := r.admin()
 	id := a.upload("a.zip", noise(2000))
-	sh := a.share("Begehrt", nil, id)
-	r.eventually("Kopie in R2", func() bool { return r.ready(id) })
+	sh := a.share("Popular", nil, id)
+	r.eventually("copy in R2", func() bool { return r.ready(id) })
 	for i, want := range []int{302, 302, 200, 200} {
 		if res, _ := r.visitor().get(sh.link(0), nil); res.StatusCode != want {
-			t.Fatalf("Abruf %d: %d", i, res.StatusCode)
+			t.Fatalf("fetch %d: %d", i, res.StatusCode)
 		}
 	}
 	for i := range 5 {
-		a.share(fmt.Sprint("Mehr ", i), nil, a.upload(fmt.Sprint(i, ".zip"), noise(1100+i)))
+		a.share(fmt.Sprint("More ", i), nil, a.upload(fmt.Sprint(i, ".zip"), noise(1100+i)))
 	}
 	time.Sleep(300 * time.Millisecond)
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.calls > 8 {
-		t.Fatalf("%d Schreibzugriffe", b.calls)
+		t.Fatalf("%d writes", b.calls)
 	}
 }
 
@@ -268,7 +268,7 @@ func TestR2DownKeepsDownloadsRunning(t *testing.T) {
 	b.fail = true
 	b.mu.Unlock()
 	a := r.admin()
-	sh := a.share("Trotzdem", nil, a.upload("a.zip", noise(2000)))
+	sh := a.share("Anyway", nil, a.upload("a.zip", noise(2000)))
 	if res, body := r.visitor().get(sh.link(0), nil); res.StatusCode != 200 || len(body) != 2000 {
 		t.Fatalf("%d", res.StatusCode)
 	}

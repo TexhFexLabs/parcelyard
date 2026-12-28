@@ -54,7 +54,7 @@ func TestIdleDownloadsDoNotBlockVisitors(t *testing.T) {
 	r := newRig(t, behindProxy)
 	a := r.admin()
 	data := noise(8 << 20)
-	sh := a.share("Begehrt", nil, a.upload("a.bin", data), a.upload("b.txt", []byte("b")))
+	sh := a.share("Popular", nil, a.upload("a.bin", data), a.upload("b.txt", []byte("b")))
 
 	// A friend with a slow line is in the middle of it when the crowd comes.
 	slow := r.from(60000).request("GET", sh.link(0), nil, nil)
@@ -69,7 +69,7 @@ func TestIdleDownloadsDoNotBlockVisitors(t *testing.T) {
 				return
 			}
 			if err != nil {
-				result <- fmt.Errorf("nach %d von %d Bytes: %w", got, len(data), err)
+				result <- fmt.Errorf("after %d of %d bytes: %w", got, len(data), err)
 				return
 			}
 		}
@@ -82,25 +82,25 @@ func TestIdleDownloadsDoNotBlockVisitors(t *testing.T) {
 		v := r.from(61000 + i)
 		v.want(200, "GET", "/api/share/"+sh.Slug, nil, nil)
 		if res, body := v.get(sh.link(0), nil); res.StatusCode != 200 || !bytes.Equal(body, data) {
-			t.Fatalf("Download eines Freundes: %d", res.StatusCode)
+			t.Fatalf("download by a friend: %d", res.StatusCode)
 		}
 		if res, _ := v.get("/api/share/"+sh.Slug+"/files/"+sh.Versions[0].Items[1].ID+"/preview", nil); res.StatusCode != 200 {
-			t.Fatalf("Vorschau: %d", res.StatusCode)
+			t.Fatalf("preview: %d", res.StatusCode)
 		}
 	}
 	if err := <-result; err != nil {
-		t.Fatalf("Der langsame Freund wurde verdrängt: %v", err)
+		t.Fatalf("the slow friend was pushed out: %v", err)
 	}
 }
 
 func TestRequestsCannotChooseTheirRoom(t *testing.T) {
 	r := newRig(t, behindProxy)
 	a := r.admin()
-	sh := a.share("Begehrt", nil, a.upload("a.bin", noise(8<<20)))
+	sh := a.share("Popular", nil, a.upload("a.bin", noise(8<<20)))
 	res := r.visitor().request("GET", "/api/share/"+sh.Slug, strings.NewReader("x"), nil)
 	res.Body.Close()
 	if res.StatusCode != 400 {
-		t.Errorf("GET mit Inhalt: %d", res.StatusCode)
+		t.Errorf("GET with a body: %d", res.StatusCode)
 	}
 	// Announced as a chunked body, the request goes where its route belongs. Those who must leave really stop.
 	var conns []net.Conn
@@ -121,7 +121,7 @@ func TestRequestsCannotChooseTheirRoom(t *testing.T) {
 	}
 	wg.Wait()
 	if n := open.Load(); n > 300 {
-		t.Errorf("%d Downloads zugleich", n)
+		t.Errorf("%d downloads at once", n)
 	}
 }
 
@@ -135,7 +135,7 @@ func TestChunkedGetMayTakeLong(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, behindProxy)
 	a := r.admin()
-	sh := a.share("Langsam", nil, a.upload("a.bin", noise(6<<20)))
+	sh := a.share("Slow", nil, a.upload("a.bin", noise(6<<20)))
 	c := r.raw(1, sh.link(0), "Transfer-Encoding: chunked\r\n", 256<<10)
 	io.WriteString(c, "0\r\n\r\n")
 	total := 0
@@ -143,7 +143,7 @@ func TestChunkedGetMayTakeLong(t *testing.T) {
 		n, err := io.ReadFull(c, buf)
 		if total += n; err != nil && total < 6<<20 {
 			c.SetReadDeadline(time.Now())
-			t.Fatalf("Abbruch nach %d Bytes: %v", total, err)
+			t.Fatalf("broke off after %d bytes: %v", total, err)
 		}
 		if total+len(buf) > 6<<20 {
 			buf = buf[:6<<20-total+100]
@@ -161,9 +161,9 @@ func TestGuessingDoesNotKeepFriendsOut(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, behindProxy)
 	a := r.admin()
-	const made, own = "k7mpx-q2dvf-9hrta", "sesam öffne dich"
-	generated := a.share("Erzeugt", map[string]any{"password": made}, a.upload("a.txt", []byte("a")))
-	chosen := a.share("Ausgedacht", map[string]any{"password": own}, a.upload("b.txt", []byte("b")))
+	const made, own = "k7mpx-q2dvf-9hrta", "open sesame ö"
+	generated := a.share("Generated", map[string]any{"password": made}, a.upload("a.txt", []byte("a")))
+	chosen := a.share("Invented", map[string]any{"password": own}, a.upload("b.txt", []byte("b")))
 	friend := r.from(100)
 	if code := friend.unlock(chosen.Slug, own); code != 204 {
 		t.Fatal(code)
@@ -172,18 +172,18 @@ func TestGuessingDoesNotKeepFriendsOut(t *testing.T) {
 	remembered := friend.client.Jar.Cookies(at)
 	braked := 0
 	for i := range 90 {
-		if r.from(1000+i).unlock(chosen.Slug, "falsch") == 429 {
+		if r.from(1000+i).unlock(chosen.Slug, "wrong") == 429 {
 			braked++
 		}
 		if code := r.from(1000+i).unlock(generated.Slug, "k7mpx-q2dvf-9hrtb"); code != 403 {
-			t.Fatalf("Erzeugtes Passwort, falscher Versuch %d: %d", i, code)
+			t.Fatalf("generated password, wrong try %d: %d", i, code)
 		}
 	}
 	if braked == 0 {
-		t.Error("Raten eines ausgedachten Passworts wird nicht gebremst")
+		t.Error("guessing an invented password is not throttled")
 	}
 	if code := r.from(101).unlock(generated.Slug, made); code != 204 {
-		t.Errorf("Neuer Freund, erzeugtes Passwort: %d", code)
+		t.Errorf("new friend, generated password: %d", code)
 	}
 	// The friend comes back from elsewhere after the twelve hours are over.
 	later := r.from(102)
@@ -195,7 +195,7 @@ func TestGuessingDoesNotKeepFriendsOut(t *testing.T) {
 	}
 	later.want(401, "GET", "/api/share/"+chosen.Slug, nil, nil)
 	if code := later.unlock(chosen.Slug, own); code != 204 {
-		t.Errorf("Bekannter Freund, ausgedachtes Passwort: %d", code)
+		t.Errorf("known friend, invented password: %d", code)
 	}
 }
 
@@ -204,7 +204,7 @@ func TestResumeWhileOldConnectionHangs(t *testing.T) {
 	r := newRig(t, nil)
 	a := r.admin()
 	data := noise(30 << 20)
-	sh := a.share("Einmal", map[string]any{"maxDownloads": 1}, a.upload("a.bin", data))
+	sh := a.share("Once", map[string]any{"maxDownloads": 1}, a.upload("a.bin", data))
 	v := r.visitor()
 	old := v.request("GET", sh.link(0), nil, nil)
 	defer old.Body.Close()
@@ -215,10 +215,10 @@ func TestResumeWhileOldConnectionHangs(t *testing.T) {
 	// The phone changes the network. The old connection is still there, nobody reads from it.
 	res, rest := v.get(sh.link(0), map[string]string{"Range": fmt.Sprintf("bytes=%d-", len(got))})
 	if res.StatusCode != 206 || !bytes.Equal(append(got, rest...), data) {
-		t.Fatalf("Fortsetzen: %d, %d Bytes", res.StatusCode, len(rest))
+		t.Fatalf("resume: %d, %d bytes", res.StatusCode, len(rest))
 	}
 	if n, err := io.Copy(io.Discard, old.Body); err == nil && n == int64(len(data)-len(got)) {
-		t.Error("Die alte Übertragung lief weiter")
+		t.Error("the old transfer went on")
 	}
 }
 
@@ -227,7 +227,7 @@ func TestResumeAfterCrash(t *testing.T) {
 	r := newRig(t, nil)
 	a := r.admin()
 	data := noise(3 << 20)
-	sh := a.share("Einmal", map[string]any{"maxDownloads": 1}, a.upload("a.bin", data))
+	sh := a.share("Once", map[string]any{"maxDownloads": 1}, a.upload("a.bin", data))
 	item := sh.Versions[0].Items[0].ID
 	// A download has begun, then the server is gone without a word.
 	ticket, err := r.store.StartDownload(context.Background(), store.Visit{Share: sh.ID, Item: item}, item, int64(len(data)), int64(len(data)), true)
@@ -241,7 +241,7 @@ func TestResumeAfterCrash(t *testing.T) {
 	r.http.Config.Handler = again
 	res, rest := r.visitor().get(sh.link(0), map[string]string{"Range": "bytes=1000000-", "Cookie": "parcelyard_dl_" + item + "=" + ticket})
 	if res.StatusCode != 206 || !bytes.Equal(rest, data[1000000:]) {
-		t.Fatalf("Fortsetzen nach dem Absturz: %d", res.StatusCode)
+		t.Fatalf("resume after the crash: %d", res.StatusCode)
 	}
 }
 
@@ -266,7 +266,7 @@ func TestSlowDownloadGetsTimeForEveryPiece(t *testing.T) {
 		t.Fatal(n, err)
 	}
 	if d.longest > 128<<10 {
-		t.Errorf("Eine Frist gilt für %d Bytes", d.longest)
+		t.Errorf("one deadline covers %d bytes", d.longest)
 	}
 }
 
@@ -274,7 +274,7 @@ func TestSetupCodeWorksOnce(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	code, _ := NewSetupCode(context.Background(), r.store)
-	r.visitor().want(400, "POST", "/api/admin/setup", map[string]any{"code": code, "password": "zu kurz"}, nil)
+	r.visitor().want(400, "POST", "/api/admin/setup", map[string]any{"code": code, "password": "short"}, nil)
 	var good atomic.Int64
 	var wg sync.WaitGroup
 	for range 6 {
@@ -288,7 +288,7 @@ func TestSetupCodeWorksOnce(t *testing.T) {
 	}
 	wg.Wait()
 	if good.Load() != 1 {
-		t.Errorf("Der Code galt %d-mal", good.Load())
+		t.Errorf("the code worked %d times", good.Load())
 	}
 }
 
@@ -298,22 +298,22 @@ func TestUploadKeyStaysInItsFolder(t *testing.T) {
 	a := r.admin()
 	sh := a.share("Atlas", nil, a.upload("a.zip", noise(10)))
 	var private struct{ ID string }
-	a.want(200, "POST", "/api/admin/folders", map[string]any{"name": "Privat"}, &private)
-	a.want(200, "POST", "/api/admin/folders", map[string]any{"name": "Bau"}, nil)
+	a.want(200, "POST", "/api/admin/folders", map[string]any{"name": "Private"}, &private)
+	a.want(200, "POST", "/api/admin/folders", map[string]any{"name": "Build"}, nil)
 	var made struct{ Secret string }
-	a.want(200, "POST", "/api/admin/keys", map[string]any{"name": "Bau", "scope": "upload", "shares": []string{sh.ID}}, &made)
+	a.want(200, "POST", "/api/admin/keys", map[string]any{"name": "Build", "scope": "upload", "shares": []string{sh.ID}}, &made)
 	k := r.visitor()
 	k.key = made.Secret
 	var folder struct{ ID string }
-	k.want(200, "POST", "/api/admin/folders/ensure", map[string]any{"path": []string{"Privat"}}, &folder)
+	k.want(200, "POST", "/api/admin/folders/ensure", map[string]any{"path": []string{"Private"}}, &folder)
 	if folder.ID == private.ID {
-		t.Fatal("Der Schlüssel bekam den privaten Ordner")
+		t.Fatal("the key got the private folder")
 	}
 	k.want(404, "POST", "/api/admin/folders/ensure", map[string]any{"parent": private.ID, "path": []string{"x"}}, nil)
 	k.want(404, "POST", "/api/admin/uploads", map[string]any{"folder": private.ID, "name": "x", "size": 1}, nil)
 	var u store.Upload
 	k.want(200, "POST", "/api/admin/uploads", map[string]any{"folder": folder.ID, "name": "x", "size": 1}, &u)
-	k.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "ohne Ordner", "size": 1}, &u)
+	k.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "no folder", "size": 1}, &u)
 	var top struct {
 		Folders []struct {
 			Name  string
@@ -321,7 +321,7 @@ func TestUploadKeyStaysInItsFolder(t *testing.T) {
 		}
 	}
 	a.want(200, "GET", "/api/admin/browse", nil, &top)
-	if got := fmt.Sprint(top.Folders); got != "[{Bau 0} {Bau (2) 1} {Privat 0}]" {
+	if got := fmt.Sprint(top.Folders); got != "[{Build 0} {Build (2) 1} {Private 0}]" {
 		t.Error(got)
 	}
 }

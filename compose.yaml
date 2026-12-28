@@ -1,18 +1,17 @@
-# Parcelyard on one machine: ./install.sh, or docker compose up -d --build
+# Parcelyard on one machine: ./install.sh, or docker compose up -d
 # How it is reached from outside is chosen in the browser. What stands here goes into .env, all of it is optional.
 name: parcelyard
 
 services:
   parcelyard:
-    image: ${PARCELYARD_IMAGE:-parcelyard:latest}
-    build: .
+    image: ${PARCELYARD_IMAGE:-ghcr.io/texhfexlabs/parcelyard:latest}
     restart: unless-stopped
     environment:
       PARCELYARD_PORT: ${PARCELYARD_PORT:-8080}
       # The address of this machine in your network, for links in the terminal. install.sh writes it down.
       PARCELYARD_HOST: ${PARCELYARD_HOST:-}
       # Names of the disks in the web interface. /data is the main one and also holds the database.
-      # Further ones also need a line under volumes, see docs/setup.md.
+      # Further ones also need a line under volumes, see https://parcelyard.dev/guide/storage.
       PARCELYARD_MAIN_NAME: ${PARCELYARD_MAIN_NAME:-server}
       PARCELYARD_VOLUMES: ${PARCELYARD_VOLUMES:-}
       # Empty: whatever is chosen in the settings.
@@ -26,6 +25,8 @@ services:
       PARCELYARD_R2_MIN_MB: ${PARCELYARD_R2_MIN_MB:-}
       PARCELYARD_R2_MAX_READS: ${PARCELYARD_R2_MAX_READS:-}
       PARCELYARD_R2_MAX_WRITES: ${PARCELYARD_R2_MAX_WRITES:-}
+      # ask, auto or off
+      PARCELYARD_UPDATES: ${PARCELYARD_UPDATES:-}
       PARCELYARD_ACCESS_TEAM: ${PARCELYARD_ACCESS_TEAM:-}
       PARCELYARD_ACCESS_AUD: ${PARCELYARD_ACCESS_AUD:-}
       PARCELYARD_HEALTH: ${PARCELYARD_HEALTH:-}

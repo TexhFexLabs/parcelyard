@@ -31,10 +31,10 @@ func TestUploadResumesAfterBreak(t *testing.T) {
 	a := r.admin()
 	data := noise(3<<20 + 12345)
 	var u store.Upload
-	a.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "groß.bin", "size": len(data)}, &u)
+	a.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "big.bin", "size": len(data)}, &u)
 
 	if code := a.putPart(u.ID, 2, part(data, 2), sum(part(data, 2))); code != 200 {
-		t.Fatalf("Teil 2: %d", code)
+		t.Fatalf("part 2: %d", code)
 	}
 	// The connection breaks in the middle of part 0.
 	req, _ := http.NewRequest("PUT", r.http.URL+"/api/admin/uploads/"+u.ID+"/parts/0", io.MultiReader(bytes.NewReader(data[:500_000]), &broken{}))
@@ -43,35 +43,35 @@ func TestUploadResumesAfterBreak(t *testing.T) {
 	req.Header.Set("X-Parcelyard", "1")
 	if res, err := a.client.Do(req); err == nil {
 		res.Body.Close()
-		t.Fatalf("Abgebrochener Teil angenommen: %d", res.StatusCode)
+		t.Fatalf("broken off part accepted: %d", res.StatusCode)
 	}
-	if code := a.putPart(u.ID, 1, part(data, 1), sum([]byte("anders"))); code != 422 {
-		t.Fatalf("Falsche Prüfsumme: %d", code)
+	if code := a.putPart(u.ID, 1, part(data, 1), sum([]byte("different"))); code != 422 {
+		t.Fatalf("wrong checksum: %d", code)
 	}
 	if code := a.putPart(u.ID, 1, part(data, 1)[:10], ""); code != 400 {
-		t.Fatalf("Zu kurzer Teil: %d", code)
+		t.Fatalf("part too short: %d", code)
 	}
 	if code := a.putPart(u.ID, 4, []byte("x"), ""); code != 404 {
-		t.Fatalf("Teil hinter dem Ende: %d", code)
+		t.Fatalf("part past the end: %d", code)
 	}
 	a.want(409, "POST", "/api/admin/uploads/"+u.ID+"/complete", map[string]any{}, nil)
 
 	var open []store.Upload
 	a.want(200, "GET", "/api/admin/uploads", nil, &open)
 	if len(open) != 1 || len(open[0].Parts) != 1 || open[0].Parts[0].Index != 2 {
-		t.Fatalf("Vorhandene Teile: %+v", open)
+		t.Fatalf("parts present: %+v", open)
 	}
 	for _, i := range []int{0, 1, 3} {
 		if code := a.putPart(u.ID, i, part(data, i), sum(part(data, i))); code != 200 {
-			t.Fatalf("Teil %d: %d", i, code)
+			t.Fatalf("part %d: %d", i, code)
 		}
 	}
 	a.want(202, "POST", "/api/admin/uploads/"+u.ID+"/complete", map[string]any{"sha256": sum(data)}, nil)
 	if got := a.waitUpload(u.ID); got.State != "done" {
-		t.Fatalf("Zustand %s", got.State)
+		t.Fatalf("state %s", got.State)
 	}
 	if _, got := a.get("/api/admin/files/"+u.ID+"/download", nil); !bytes.Equal(got, data) {
-		t.Fatal("Inhalt weicht ab")
+		t.Fatal("content differs")
 	}
 }
 
@@ -92,7 +92,7 @@ func TestDamagedPartIsAskedForAgain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.WriteAt([]byte("kaputt"), 1<<20+77)
+	f.WriteAt([]byte("broken"), 1<<20+77)
 	f.Close()
 	a.want(202, "POST", "/api/admin/uploads/"+u.ID+"/complete", map[string]any{}, nil)
 	if got := a.waitUpload(u.ID); got.State != "open" || len(got.Parts) != 1 || got.Parts[0].Index != 0 {
@@ -101,7 +101,7 @@ func TestDamagedPartIsAskedForAgain(t *testing.T) {
 	a.putPart(u.ID, 1, part(data, 1), "")
 	a.want(202, "POST", "/api/admin/uploads/"+u.ID+"/complete", map[string]any{"sha256": sum(data)}, nil)
 	if got := a.waitUpload(u.ID); got.State != "done" {
-		t.Fatalf("Zustand %s", got.State)
+		t.Fatalf("state %s", got.State)
 	}
 }
 
@@ -125,18 +125,18 @@ func TestUploadFinishesAfterRestart(t *testing.T) {
 	again.Start(ctx)
 	defer func() { cancel(); again.Wait() }()
 	if got := a.waitUpload(u.ID); got.State != "done" {
-		t.Fatalf("Zustand %s", got.State)
+		t.Fatalf("state %s", got.State)
 	}
 }
 
 func TestEmptyFileAndSameName(t *testing.T) {
 	t.Parallel()
 	a := newRig(t, nil).admin()
-	a.upload("leer.txt", nil)
-	id := a.upload("leer.txt", []byte("x"))
+	a.upload("empty.txt", nil)
+	id := a.upload("empty.txt", []byte("x"))
 	var f struct{ Files []struct{ ID, Name string } }
 	a.want(200, "GET", "/api/admin/browse", nil, &f)
-	if len(f.Files) != 2 || f.Files[0].ID != id && f.Files[1].ID != id || f.Files[0].Name != "leer (2).txt" {
+	if len(f.Files) != 2 || f.Files[0].ID != id && f.Files[1].ID != id || f.Files[0].Name != "empty (2).txt" {
 		t.Fatalf("%+v", f.Files)
 	}
 }
@@ -152,15 +152,15 @@ func TestRange(t *testing.T) {
 	r := newRig(t, nil)
 	a := r.admin()
 	data := noise(20<<20 + 5)
-	sh := a.share("Bereiche", nil, a.upload("daten ä.zip", data))
+	sh := a.share("Ranges", nil, a.upload("data ä.zip", data))
 	v := r.visitor()
 
 	res, body := v.get(sh.link(0), nil)
 	if res.StatusCode != 200 || !bytes.Equal(body, data) || res.Header.Get("Accept-Ranges") != "bytes" {
-		t.Fatalf("Ganz: %d, %d Bytes", res.StatusCode, len(body))
+		t.Fatalf("whole: %d, %d bytes", res.StatusCode, len(body))
 	}
-	if cd := res.Header.Get("Content-Disposition"); cd != "attachment; filename*=utf-8''daten%20%C3%A4.zip" {
-		t.Fatalf("Name: %s", cd)
+	if cd := res.Header.Get("Content-Disposition"); cd != "attachment; filename*=utf-8''data%20%C3%A4.zip" {
+		t.Fatalf("name: %s", cd)
 	}
 	tag := res.Header.Get("ETag")
 	for _, c := range []struct {
@@ -172,18 +172,18 @@ func TestRange(t *testing.T) {
 		{"bytes=1000-9999999", "", 206, 1000, 10000000},
 		{"bytes=8388600-", tag, 206, 8388600, len(data)},
 		{"bytes=-7", "", 206, len(data) - 7, len(data)},
-		{"bytes=5-9", `"alt"`, 200, 0, len(data)},
+		{"bytes=5-9", `"old"`, 200, 0, len(data)},
 		{"bytes=99999999-", "", 416, 0, 0},
 	} {
 		res, body := v.get(sh.link(0), map[string]string{"Range": c.rng, "If-Range": c.ifRange})
 		if res.StatusCode != c.status || c.status != 416 && !bytes.Equal(body, data[c.from:c.to]) {
-			t.Errorf("%s: %d, %d Bytes", c.rng, res.StatusCode, len(body))
+			t.Errorf("%s: %d, %d bytes", c.rng, res.StatusCode, len(body))
 		}
 	}
 	// All of that was one visitor resuming one download.
 	a.want(200, "GET", "/api/admin/shares/"+sh.ID, nil, &sh)
 	if sh.DownloadCount != 1 {
-		t.Fatalf("Gezählt: %d", sh.DownloadCount)
+		t.Fatalf("counted: %d", sh.DownloadCount)
 	}
 }
 
@@ -191,7 +191,7 @@ func TestDownloadLimit(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, behindProxy)
 	a := r.admin()
-	sh := a.share("Begrenzt", map[string]any{"maxDownloads": 3}, a.upload("a.jpg", noise(1000)))
+	sh := a.share("Limited", map[string]any{"maxDownloads": 3}, a.upload("a.jpg", noise(1000)))
 	codes := make(chan int, 20)
 	var wg sync.WaitGroup
 	for i := range 20 { // twenty visitors at the same moment
@@ -211,18 +211,18 @@ func TestDownloadLimit(t *testing.T) {
 		}
 	}
 	if good != 3 {
-		t.Fatalf("%d Downloads statt 3", good)
+		t.Fatalf("%d downloads instead of 3", good)
 	}
 	// Without a preview nobody gets around the limit.
 	if res, _ := r.visitor().get("/api/share/"+sh.Slug+"/files/"+sh.Versions[0].Items[0].ID+"/preview", nil); res.StatusCode != 404 {
-		t.Fatalf("Vorschau: %d", res.StatusCode)
+		t.Fatalf("preview: %d", res.StatusCode)
 	}
 	if res, _ := r.visitor().get(sh.link(0), map[string]string{"Accept": "text/html"}); res.StatusCode != 303 || res.Header.Get("Location") != "/s/"+sh.Slug {
-		t.Fatalf("Klick im Browser: %d", res.StatusCode)
+		t.Fatalf("click in the browser: %d", res.StatusCode)
 	}
 	a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"resetDownloads": true}, nil)
 	if res, _ := r.visitor().get(sh.link(0), nil); res.StatusCode != 200 {
-		t.Fatalf("Nach dem Zurücksetzen: %d", res.StatusCode)
+		t.Fatalf("after the reset: %d", res.StatusCode)
 	}
 }
 
@@ -230,21 +230,21 @@ func TestShareRules(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	sh := a.share("Geheim", map[string]any{"password": "sesam öffne"}, a.upload("a.txt", []byte("hallo")))
+	sh := a.share("Topsecret", map[string]any{"password": "open sesame ö"}, a.upload("a.txt", []byte("hello")))
 	v := r.visitor()
 	v.want(401, "GET", "/api/share/"+sh.Slug, nil, nil)
 	v.want(401, "GET", sh.link(0), nil, nil)
-	if _, page := v.get("/s/"+sh.Slug, nil); bytes.Contains(page, []byte("Geheim")) {
-		t.Fatal("Der Name steht vor dem Passwort in der Seite")
+	if _, page := v.get("/s/"+sh.Slug, nil); bytes.Contains(page, []byte("Topsecret")) {
+		t.Fatal("the page shows the name before the password")
 	}
-	v.want(403, "POST", "/api/share/"+sh.Slug+"/unlock", map[string]any{"password": "falsch"}, nil)
-	v.want(204, "POST", "/api/share/"+sh.Slug+"/unlock", map[string]any{"password": "sesam öffne"}, nil)
+	v.want(403, "POST", "/api/share/"+sh.Slug+"/unlock", map[string]any{"password": "wrong"}, nil)
+	v.want(204, "POST", "/api/share/"+sh.Slug+"/unlock", map[string]any{"password": "open sesame ö"}, nil)
 	v.want(200, "GET", "/api/share/"+sh.Slug, nil, nil)
-	if _, body := v.get(sh.link(0), nil); string(body) != "hallo" {
+	if _, body := v.get(sh.link(0), nil); string(body) != "hello" {
 		t.Fatalf("%s", body)
 	}
 	// A new password locks everyone out again.
-	a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"password": "ein neues Wort"}, nil)
+	a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"password": "a new word"}, nil)
 	v.want(401, "GET", sh.link(0), nil, nil)
 	a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"password": ""}, nil)
 	v.want(200, "GET", "/api/share/"+sh.Slug, nil, nil)
@@ -264,7 +264,7 @@ func TestShareRules(t *testing.T) {
 	v.want(200, "GET", "/api/share/"+sh.Slug, nil, nil)
 
 	// A file of one share must not open through the link of another.
-	other := a.share("Andere", nil, a.upload("b.txt", []byte("b")))
+	other := a.share("Other", nil, a.upload("b.txt", []byte("b")))
 	v.want(404, "GET", "/d/"+other.Slug+"/"+sh.Versions[0].Items[0].ID+"/a.txt", nil, nil)
 }
 
@@ -272,7 +272,7 @@ func TestSharePasswordGuessing(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	sh := a.share("Raten", map[string]any{"password": "sesam öffne"}, a.upload("a.txt", []byte("a")))
+	sh := a.share("Guessing", map[string]any{"password": "open sesame ö"}, a.upload("a.txt", []byte("a")))
 	v := r.visitor()
 	v.guessUntilRefused("/api/share/"+sh.Slug+"/unlock", 8)
 }
@@ -282,21 +282,21 @@ func TestSignIn(t *testing.T) {
 	r := newRig(t, nil)
 	v := r.visitor()
 	v.want(401, "GET", "/api/admin/browse", nil, nil)
-	v.want(403, "POST", "/api/admin/setup", map[string]any{"code": "geraten", "password": testPassword}, nil)
+	v.want(403, "POST", "/api/admin/setup", map[string]any{"code": "guessed", "password": testPassword}, nil)
 	v.want(403, "POST", "/api/admin/login", map[string]any{"password": ""}, nil)
 	code, _ := NewSetupCode(context.Background(), r.store)
-	v.want(400, "POST", "/api/admin/setup", map[string]any{"code": code, "password": "zu kurz"}, nil)
+	v.want(400, "POST", "/api/admin/setup", map[string]any{"code": code, "password": "short"}, nil)
 	v.want(204, "POST", "/api/admin/setup", map[string]any{"code": code, "password": testPassword}, nil)
 	v.want(403, "POST", "/api/admin/setup", map[string]any{"code": code, "password": testPassword}, nil)
 	v.want(200, "GET", "/api/admin/browse", nil, nil)
 
 	if hash, _ := r.store.Setting(context.Background(), "password"); !strings.HasPrefix(hash, "$argon2id$") {
-		t.Fatalf("Gespeichert ist %q", hash)
+		t.Fatalf("stored is %q", hash)
 	}
 	second := r.visitor()
 	second.want(204, "POST", "/api/admin/login", map[string]any{"password": testPassword}, nil)
-	v.want(403, "PUT", "/api/admin/password", map[string]any{"current": "falsch", "password": "noch ein langes Wort"}, nil)
-	v.want(204, "PUT", "/api/admin/password", map[string]any{"current": testPassword, "password": "noch ein langes Wort"}, nil)
+	v.want(403, "PUT", "/api/admin/password", map[string]any{"current": "wrong", "password": "one more long word"}, nil)
+	v.want(204, "PUT", "/api/admin/password", map[string]any{"current": testPassword, "password": "one more long word"}, nil)
 	second.want(401, "GET", "/api/admin/browse", nil, nil)
 	v.want(200, "GET", "/api/admin/browse", nil, nil)
 	v.want(204, "POST", "/api/admin/logout", nil, nil)
@@ -323,7 +323,7 @@ func TestAddressOnlyFromTheRightDoor(t *testing.T) {
 	}{
 		{TunnelDoor, "CF-Connecting-IP", "203.0.113.7", "203.0.113.7"},
 		{TunnelDoor, "CF-Connecting-IP", "2001:db8:1:2:3::4", "2001:db8:1:2::/64"},
-		{TunnelDoor, "CF-Connecting-IP", "Unsinn", "172.30.0.5"},
+		{TunnelDoor, "CF-Connecting-IP", "nonsense", "172.30.0.5"},
 		{TunnelDoor, "X-Real-IP", "203.0.113.7", "172.30.0.5"},
 		{ProxyDoor, "X-Real-IP", "203.0.113.7", "203.0.113.7"},
 		{ProxyDoor, "CF-Connecting-IP", "203.0.113.7", "172.30.0.5"},
@@ -352,9 +352,9 @@ func TestForeignPagesCannotAct(t *testing.T) {
 	a := r.admin()
 	body := func() io.Reader { return strings.NewReader(`{"name":"x"}`) }
 	for name, h := range map[string]map[string]string{
-		"fremde Seite":     {"Content-Type": "application/json", "Sec-Fetch-Site": "cross-site", "Origin": "https://evil.example"},
-		"alter Browser":    {"Content-Type": "application/json", "Origin": "https://evil.example"},
-		"ohne eigene Kopf": {"Content-Type": "application/json", "X-Parcelyard": ""},
+		"foreign page":       {"Content-Type": "application/json", "Sec-Fetch-Site": "cross-site", "Origin": "https://evil.example"},
+		"old browser":        {"Content-Type": "application/json", "Origin": "https://evil.example"},
+		"without own header": {"Content-Type": "application/json", "X-Parcelyard": ""},
 	} {
 		res := a.request("POST", "/api/admin/folders", body(), h)
 		res.Body.Close()
@@ -365,7 +365,7 @@ func TestForeignPagesCannotAct(t *testing.T) {
 	res := a.request("POST", "/api/admin/folders", body(), map[string]string{"Content-Type": "application/json", "Sec-Fetch-Site": "same-origin"})
 	res.Body.Close()
 	if res.StatusCode != 200 {
-		t.Errorf("Eigene Seite: %d", res.StatusCode)
+		t.Errorf("own page: %d", res.StatusCode)
 	}
 }
 
@@ -373,7 +373,7 @@ func TestAPIKeys(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	sh := a.share("Atlas", nil, a.upload("alt.zip", noise(10)))
+	sh := a.share("Atlas", nil, a.upload("old.zip", noise(10)))
 	key := func(scope string) (*visitor, string) {
 		var out struct {
 			Secret string
@@ -392,7 +392,7 @@ func TestAPIKeys(t *testing.T) {
 	up.want(200, "POST", "/api/admin/publish", in, &sh)
 	up.want(200, "POST", "/api/admin/publish", in, &sh)
 	if len(sh.Versions) != 2 || len(sh.Versions[0].Items) != 1 || sh.Versions[0].Items[0].Platform != "mac" {
-		t.Fatalf("Zweimal veröffentlicht: %+v", sh)
+		t.Fatalf("published twice: %+v", sh)
 	}
 	up.want(403, "DELETE", "/api/admin/files/"+id, nil, nil)
 	up.want(403, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"locked": true}, nil)
@@ -403,7 +403,7 @@ func TestAPIKeys(t *testing.T) {
 	full.want(204, "DELETE", "/api/admin/files/"+id, nil, nil)
 	full.want(204, "DELETE", "/api/admin/trash/"+id, nil, nil)
 	if _, err := os.Stat(r.srv.blobPath(id)); !os.IsNotExist(err) {
-		t.Fatal("Die Datei liegt noch auf der Platte")
+		t.Fatal("the file is still on disk")
 	}
 	a.want(204, "DELETE", "/api/admin/keys/"+upID, nil, nil)
 	up.want(401, "GET", "/api/admin/shares", nil, nil)
@@ -411,7 +411,7 @@ func TestAPIKeys(t *testing.T) {
 	raw, _ := os.ReadFile(r.cfg.DataDir + "/parcelyard.db")
 	wal, _ := os.ReadFile(r.cfg.DataDir + "/parcelyard.db-wal")
 	if bytes.Contains(append(raw, wal...), []byte(full.key)) {
-		t.Fatal("Der Schlüssel steht im Klartext in der Datenbank")
+		t.Fatal("the key is in the database in plain text")
 	}
 }
 
@@ -440,10 +440,10 @@ func TestCloudflareAccess(t *testing.T) {
 	v := r.visitor()
 	v.want(403, "GET", "/api/admin/status", nil, nil)
 	for name, change := range map[string]func(jwt.MapClaims){
-		"andere Anwendung": func(c jwt.MapClaims) { c["aud"] = "x" },
-		"abgelaufen":       func(c jwt.MapClaims) { c["exp"] = time.Now().Add(-time.Hour).Unix() },
-		"ohne Ablauf":      func(c jwt.MapClaims) { delete(c, "exp") },
-		"anderes Team":     func(c jwt.MapClaims) { c["iss"] = "https://x.cloudflareaccess.com" },
+		"other application": func(c jwt.MapClaims) { c["aud"] = "x" },
+		"expired":           func(c jwt.MapClaims) { c["exp"] = time.Now().Add(-time.Hour).Unix() },
+		"no expiry":         func(c jwt.MapClaims) { delete(c, "exp") },
+		"other team":        func(c jwt.MapClaims) { c["iss"] = "https://x.cloudflareaccess.com" },
 	} {
 		v.header.Set("Cf-Access-Jwt-Assertion", token(change))
 		if res, _ := v.get("/api/admin/status", nil); res.StatusCode != 403 {
@@ -460,7 +460,7 @@ func TestUploadsNeverRunInOurOrigin(t *testing.T) {
 	r := newRig(t, nil)
 	a := r.admin()
 	evil := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`)
-	sh := a.share("Böse", nil, a.upload("x.html", evil), a.upload("x.svg", evil), a.upload("x.png", evil), a.upload("x.exe", evil))
+	sh := a.share("Evil", nil, a.upload("x.html", evil), a.upload("x.svg", evil), a.upload("x.png", evil), a.upload("x.exe", evil))
 	v := r.visitor()
 	for i, it := range sh.Versions[0].Items {
 		res, _ := v.get(sh.link(i), nil)
@@ -472,13 +472,13 @@ func TestUploadsNeverRunInOurOrigin(t *testing.T) {
 		res, _ = v.get("/api/share/"+sh.Slug+"/files/"+it.ID+"/preview", nil)
 		want := map[string]string{"x.html": "text/plain; charset=utf-8", "x.svg": "text/plain; charset=utf-8", "x.png": "image/png"}[it.Name]
 		if it.Name == "x.exe" && res.StatusCode != 404 || it.Name != "x.exe" && res.Header.Get("Content-Type") != want {
-			t.Errorf("Vorschau %s: %d %s", it.Name, res.StatusCode, res.Header.Get("Content-Type"))
+			t.Errorf("preview %s: %d %s", it.Name, res.StatusCode, res.Header.Get("Content-Type"))
 		}
 	}
 	req := a.request("PUT", "/api/admin/shares/"+sh.ID+"/cover", bytes.NewReader(evil), nil)
 	req.Body.Close()
 	if req.StatusCode != 400 {
-		t.Errorf("SVG als Titelbild: %d", req.StatusCode)
+		t.Errorf("SVG as cover: %d", req.StatusCode)
 	}
 }
 
@@ -487,12 +487,12 @@ func TestNamesNeverTouchTheDisk(t *testing.T) {
 	r := newRig(t, nil)
 	a := r.admin()
 	for in, want := range map[string]string{
-		"../../etc/passwd": "..-..-etc-passwd", "a\\b\x00c": "a-b c", "rechnung\u202Efdp.exe": "rechnungfdp.exe", "u\u0308ber.txt": "über.txt",
+		"../../etc/passwd": "..-..-etc-passwd", "a\\b\x00c": "a-b c", "invoice\u202Efdp.exe": "invoicefdp.exe", "u\u0308ber.txt": "über.txt",
 	} {
 		id := a.upload(in, []byte("x"))
 		f, err := r.store.File(context.Background(), id)
 		if err != nil || f.Name != want {
-			t.Errorf("%q wurde %+v", in, f)
+			t.Errorf("%q became %+v", in, f)
 		}
 		if _, err := os.Stat(r.srv.blobPath(id)); err != nil {
 			t.Error(err)
@@ -508,9 +508,9 @@ func TestFolders(t *testing.T) {
 	r := newRig(t, nil)
 	a := r.admin()
 	var top, sub struct{ ID string }
-	a.want(200, "POST", "/api/admin/folders", map[string]any{"name": "Oben"}, &top)
-	a.want(409, "POST", "/api/admin/folders", map[string]any{"name": "Oben"}, nil)
-	a.want(200, "POST", "/api/admin/folders/ensure", map[string]any{"path": []string{"Oben", "Unten"}}, &sub)
+	a.want(200, "POST", "/api/admin/folders", map[string]any{"name": "Top"}, &top)
+	a.want(409, "POST", "/api/admin/folders", map[string]any{"name": "Top"}, nil)
+	a.want(200, "POST", "/api/admin/folders/ensure", map[string]any{"path": []string{"Top", "Bottom"}}, &sub)
 	a.want(400, "PATCH", "/api/admin/folders/"+top.ID, map[string]any{"move": true, "folder": sub.ID}, nil)
 	id := a.upload("a.txt", []byte("a"))
 	a.want(204, "PATCH", "/api/admin/files/"+id, map[string]any{"move": true, "folder": sub.ID, "name": "b.txt"}, nil)
@@ -519,13 +519,13 @@ func TestFolders(t *testing.T) {
 		Files []struct{ Name string }
 	}
 	a.want(200, "GET", "/api/admin/browse?folder="+sub.ID, nil, &b)
-	if len(b.Path) != 2 || b.Path[0].Name != "Oben" || len(b.Files) != 1 || b.Files[0].Name != "b.txt" {
+	if len(b.Path) != 2 || b.Path[0].Name != "Top" || len(b.Files) != 1 || b.Files[0].Name != "b.txt" {
 		t.Fatalf("%+v", b)
 	}
 	a.want(204, "DELETE", "/api/admin/folders/"+top.ID, nil, nil)
 	a.want(204, "DELETE", "/api/admin/trash", nil, nil)
 	if _, err := os.Stat(r.srv.blobPath(id)); !os.IsNotExist(err) {
-		t.Fatal("Die Datei liegt noch auf der Platte")
+		t.Fatal("the file is still on disk")
 	}
 }
 
@@ -533,7 +533,7 @@ func TestStatsHoldNoVisitors(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	sh := a.share("Zahlen", nil, a.upload("a.bin", noise(1000)))
+	sh := a.share("Numbers", nil, a.upload("a.bin", noise(1000)))
 	a.want(200, "GET", "/api/share/"+sh.Slug, nil, nil) // own visits do not count
 	for range 2 {
 		v := r.visitor()
@@ -561,17 +561,17 @@ func TestLimiterWaitsLonger(t *testing.T) {
 	l := auth.NewLimiter(2, time.Hour, time.Hour)
 	for i := range 3 {
 		if w := l.Take("a"); w != 0 && i < 2 {
-			t.Fatalf("Versuch %d wartet %v", i, w)
+			t.Fatalf("try %d waits %v", i, w)
 		}
 	}
 	if w := l.Take("a"); w <= 0 {
-		t.Fatal("Keine Wartezeit")
+		t.Fatal("no waiting time")
 	}
 	if w := l.Take("b"); w != 0 {
-		t.Fatal("Andere warten mit")
+		t.Fatal("others wait too")
 	}
 	l.Forgive("a")
 	if w := l.Take("a"); w != 0 {
-		t.Fatal("Nach dem Erfolg bleibt die Wartezeit")
+		t.Fatal("the waiting time stays after success")
 	}
 }

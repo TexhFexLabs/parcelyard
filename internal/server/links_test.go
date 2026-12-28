@@ -68,13 +68,13 @@ func TestSharedFolder(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	above := a.folder(nil, "Vertraulich")
-	root := a.folder(above, "Urlaub")
-	sub := a.folder(root, "Tag 1")
-	beside := a.folder(above, "Steuer")
-	one, two := a.uploadTo(root, "eins.txt", []byte("eins")), a.uploadTo(sub, "zwei.txt", []byte("zwei"))
-	secret, loose := a.uploadTo(beside, "geheim.txt", []byte("geheim")), a.upload("lose.txt", []byte("lose"))
-	sh := a.shareFolder("folder", "Fotos", root, nil)
+	above := a.folder(nil, "Confidential")
+	root := a.folder(above, "Vacation")
+	sub := a.folder(root, "Day 1")
+	beside := a.folder(above, "Taxes")
+	one, two := a.uploadTo(root, "one.txt", []byte("one")), a.uploadTo(sub, "two.txt", []byte("two"))
+	secret, loose := a.uploadTo(beside, "secret.txt", []byte("secret")), a.upload("loose.txt", []byte("loose"))
+	sh := a.shareFolder("folder", "Photos", root, nil)
 	v := r.visitor()
 
 	var page struct {
@@ -82,11 +82,11 @@ func TestSharedFolder(t *testing.T) {
 		Folder listing
 	}
 	v.want(200, "GET", "/api/share/"+sh.Slug, nil, &page)
-	if page.Kind != "folder" || len(page.Folder.Path) != 1 || page.Folder.Path[0].Name != "Fotos" || len(page.Folder.Folders) != 1 || len(page.Folder.Files) != 1 || page.Folder.Count != 2 {
+	if page.Kind != "folder" || len(page.Folder.Path) != 1 || page.Folder.Path[0].Name != "Photos" || len(page.Folder.Folders) != 1 || len(page.Folder.Files) != 1 || page.Folder.Count != 2 {
 		t.Fatalf("%+v", page)
 	}
-	if _, raw := v.get("/api/share/"+sh.Slug, nil); bytes.Contains(raw, []byte("Vertraulich")) || bytes.Contains(raw, []byte("Urlaub")) {
-		t.Error("Die Antwort nennt Ordner, die niemand sehen soll")
+	if _, raw := v.get("/api/share/"+sh.Slug, nil); bytes.Contains(raw, []byte("Confidential")) || bytes.Contains(raw, []byte("Vacation")) {
+		t.Error("the answer names folders nobody should see")
 	}
 	in := func(folder string) (l listing) {
 		t.Helper()
@@ -96,11 +96,11 @@ func TestSharedFolder(t *testing.T) {
 	if l := in(sub); len(l.Path) != 2 || l.Files[0].ID != two {
 		t.Fatalf("%+v", l)
 	}
-	if _, body := v.get(in(sub).Files[0].URL, nil); string(body) != "zwei" {
+	if _, body := v.get(in(sub).Files[0].URL, nil); string(body) != "two" {
 		t.Fatalf("%s", body)
 	}
 	// What comes later shows up by itself.
-	a.uploadTo(sub, "drei.txt", []byte("drei"))
+	a.uploadTo(sub, "three.txt", []byte("three"))
 	if l := in(sub); len(l.Files) != 2 {
 		t.Fatalf("%+v", l)
 	}
@@ -121,22 +121,22 @@ func TestSharedFolder(t *testing.T) {
 			}
 		}
 	}
-	closed("Darüber", above, "")
-	closed("Daneben", beside, secret)
-	closed("Oberste Ebene", "", loose)
-	closed("Erfunden", store.NewID(), store.NewID())
-	closed("Mit Sonderzeichen", "..%2f"+beside, "%25")
+	closed("above", above, "")
+	closed("beside", beside, secret)
+	closed("top level", "", loose)
+	closed("made up", store.NewID(), store.NewID())
+	closed("special characters", "..%2f"+beside, "%25")
 	// What is moved out is gone at once, also when a whole folder goes.
 	a.want(204, "PATCH", "/api/admin/files/"+one, map[string]any{"move": true, "folder": beside}, nil)
-	closed("Verschobene Datei", "", one)
+	closed("moved file", "", one)
 	a.want(204, "PATCH", "/api/admin/folders/"+sub, map[string]any{"move": true, "folder": beside}, nil)
-	closed("Verschobener Ordner", sub, two)
+	closed("moved folder", sub, two)
 	// The folder that the share is about may move, the share goes with it. When it is deleted, nothing is left.
 	a.want(204, "PATCH", "/api/admin/folders/"+root, map[string]any{"move": true, "folder": beside}, nil)
 	in(root)
-	closed("Neuer Nachbar", beside, secret)
+	closed("new neighbour", beside, secret)
 	a.want(204, "DELETE", "/api/admin/folders/"+root, nil, nil)
-	closed("Gelöschter Ordner", root, "")
+	closed("deleted folder", root, "")
 	var gone struct{ Folder *listing }
 	if v.want(200, "GET", "/api/share/"+sh.Slug, nil, &gone); gone.Folder != nil {
 		t.Errorf("%+v", gone.Folder)
@@ -144,7 +144,7 @@ func TestSharedFolder(t *testing.T) {
 	// A share made of versions knows no folders.
 	other := a.share("Version", nil, loose)
 	if res, _ := v.get("/api/share/"+other.Slug+"/folders/"+beside, nil); res.StatusCode != 404 {
-		t.Errorf("Ordner in einer Freigabe aus Versionen: %d", res.StatusCode)
+		t.Errorf("folder in a share of versions: %d", res.StatusCode)
 	}
 	a.want(409, "POST", "/api/admin/shares/"+sh.ID+"/versions", map[string]any{"files": []map[string]any{{"fileId": loose}}}, nil)
 }
@@ -153,22 +153,22 @@ func TestZipOfFolder(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	root := a.folder(nil, "Wurzel")
-	sub := a.folder(root, "Größe & mehr")
-	a.folder(root, "leer")
+	root := a.folder(nil, "Root")
+	sub := a.folder(root, "Größe & more")
+	a.folder(root, "empty")
 	data := noise(3 << 20)
 	a.uploadTo(root, "a.bin", data)
-	a.uploadTo(sub, "ü.txt", []byte("hallo"))
-	a.uploadTo(sub, "nichts", nil)
-	sh := a.shareFolder("folder", "Alles", root, map[string]any{"maxDownloads": 1})
-	path := "/d/" + sh.Slug + "/zip/" + root + "/Alles.zip"
+	a.uploadTo(sub, "ü.txt", []byte("hello"))
+	a.uploadTo(sub, "nothing", nil)
+	sh := a.shareFolder("folder", "All", root, map[string]any{"maxDownloads": 1})
+	path := "/d/" + sh.Slug + "/zip/" + root + "/All.zip"
 	v := r.visitor()
 	if res := v.request("HEAD", path, nil, nil); res.StatusCode != 200 || res.ContentLength < 3<<20 {
 		t.Fatalf("HEAD: %d, %d", res.StatusCode, res.ContentLength)
 	}
 	res, raw := v.get(path, nil)
-	if res.StatusCode != 200 || res.ContentLength != int64(len(raw)) || !strings.Contains(res.Header.Get("Content-Disposition"), "Alles.zip") {
-		t.Fatalf("%d, %d statt %d, %v", res.StatusCode, len(raw), res.ContentLength, res.Header)
+	if res.StatusCode != 200 || res.ContentLength != int64(len(raw)) || !strings.Contains(res.Header.Get("Content-Disposition"), "All.zip") {
+		t.Fatalf("%d, %d instead of %d, %v", res.StatusCode, len(raw), res.ContentLength, res.Header)
 	}
 	z, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
 	if err != nil {
@@ -186,8 +186,8 @@ func TestZipOfFolder(t *testing.T) {
 		}
 		got[f.Name] = sum(body)
 	}
-	want := map[string]string{"Alles/a.bin": sum(data), "Alles/Größe & mehr/ü.txt": sum([]byte("hallo")), "Alles/Größe & mehr/nichts": sum(nil),
-		"Alles/Größe & mehr/": sum(nil), "Alles/leer/": sum(nil)}
+	want := map[string]string{"All/a.bin": sum(data), "All/Größe & more/ü.txt": sum([]byte("hello")), "All/Größe & more/nothing": sum(nil),
+		"All/Größe & more/": sum(nil), "All/empty/": sum(nil)}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("%v", got)
 	}
@@ -195,32 +195,32 @@ func TestZipOfFolder(t *testing.T) {
 	// The archive was the one download there is, for files and archives alike.
 	w := r.visitor()
 	if res, _ := w.get(path, nil); res.StatusCode != 410 {
-		t.Errorf("Zweites ZIP: %d", res.StatusCode)
+		t.Errorf("second ZIP: %d", res.StatusCode)
 	}
 	if res, _ := w.get("/d/"+sh.Slug+"/zip/"+sub+"/x.zip", nil); res.StatusCode != 410 {
-		t.Errorf("ZIP eines Unterordners: %d", res.StatusCode)
+		t.Errorf("ZIP of a subfolder: %d", res.StatusCode)
 	}
 	var page struct{ Folder listing }
 	w.want(200, "GET", "/api/share/"+sh.Slug, nil, &page)
 	if res, _ := w.get(page.Folder.Files[0].URL, nil); res.StatusCode != 410 {
-		t.Errorf("Einzelne Datei: %d", res.StatusCode)
+		t.Errorf("single file: %d", res.StatusCode)
 	}
 	if page.Folder.Files[0].Preview != "" {
-		t.Error("Eine Vorschau umgeht die Höchstzahl")
+		t.Error("a preview gets around the limit")
 	}
 	var after linked
 	a.want(200, "GET", "/api/admin/shares/"+sh.ID, nil, &after)
 	if after.Links[0].DownloadCount != 1 {
-		t.Errorf("Gezählt: %d", after.Links[0].DownloadCount)
+		t.Errorf("counted: %d", after.Links[0].DownloadCount)
 	}
 	// Without a limit, trying again counts once.
-	free := a.shareFolder("folder", "Frei", root, nil)
+	free := a.shareFolder("folder", "Free", root, nil)
 	for range 2 {
 		v.get("/d/"+free.Slug+"/zip/"+root+"/x.zip", nil)
 	}
 	a.want(200, "GET", "/api/admin/shares/"+free.ID, nil, &after)
 	if after.Links[0].DownloadCount != 1 {
-		t.Errorf("Ohne Höchstzahl gezählt: %d", after.Links[0].DownloadCount)
+		t.Errorf("counted without a limit: %d", after.Links[0].DownloadCount)
 	}
 }
 
@@ -262,13 +262,13 @@ func (zeros) Close() error               { return nil }
 
 func TestZipBeyondFourGigabytes(t *testing.T) {
 	t.Parallel()
-	entries := []zipEntry{{name: "x/klein", id: "1", size: 10, modified: 1.7e9}, {name: "x/groß", id: "2", size: 1<<32 + 5, modified: 1.7e9},
-		{name: "x/", modified: 1.7e9}, {name: "x/dahinter", id: "3", size: 7, modified: 1.7e9}}
+	entries := []zipEntry{{name: "x/small", id: "1", size: 10, modified: 1.7e9}, {name: "x/big-ß", id: "2", size: 1<<32 + 5, modified: 1.7e9},
+		{name: "x/", modified: 1.7e9}, {name: "x/after", id: "3", size: 7, modified: 1.7e9}}
 	open := func(zipEntry) (io.ReadCloser, error) { return zeros{}, nil }
 	want, _ := writeZip(nil, entries, nil)
 	h := &holes{blocks: map[int64][]byte{}}
 	if n, err := writeZip(h, entries, open); err != nil || n != want || h.n != want {
-		t.Fatalf("%d geschrieben, %d berechnet, %v", h.n, want, err)
+		t.Fatalf("%d written, %d computed, %v", h.n, want, err)
 	}
 	z, err := zip.NewReader(h, h.n)
 	if err != nil {
@@ -294,7 +294,7 @@ func TestZipBeyondFourGigabytes(t *testing.T) {
 	var out bytes.Buffer
 	want, _ = writeZip(nil, many, nil)
 	if n, err := writeZip(&out, many, open); err != nil || n != want {
-		t.Fatalf("%d statt %d, %v", n, want, err)
+		t.Fatalf("%d instead of %d, %v", n, want, err)
 	}
 	if z, err := zip.NewReader(bytes.NewReader(out.Bytes()), int64(out.Len())); err != nil || len(z.File) != len(many) {
 		t.Fatal(err)
@@ -305,17 +305,17 @@ func TestZipStopsWhenAFileIsMovedAway(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	root, away := a.folder(nil, "Freigabe"), a.folder(nil, "Privat")
+	root, away := a.folder(nil, "Share"), a.folder(nil, "Private")
 	a.uploadTo(root, "a.bin", noise(20<<20))
-	private := a.uploadTo(root, "b.bin", []byte("streng geheim"))
-	sh := a.shareFolder("folder", "Weg", root, nil)
+	private := a.uploadTo(root, "b.bin", []byte("top secret"))
+	sh := a.shareFolder("folder", "Gone", root, nil)
 	res := r.visitor().request("GET", "/d/"+sh.Slug+"/zip/"+root+"/x.zip", nil, nil)
 	defer res.Body.Close()
 	io.CopyN(io.Discard, res.Body, 1000)
 	a.want(204, "PATCH", "/api/admin/files/"+private, map[string]any{"move": true, "folder": away}, nil)
 	rest, err := io.ReadAll(res.Body)
-	if err == nil || bytes.Contains(rest, []byte("streng geheim")) {
-		t.Fatalf("Das ZIP lief weiter: %v", err)
+	if err == nil || bytes.Contains(rest, []byte("top secret")) {
+		t.Fatalf("the ZIP went on: %v", err)
 	}
 }
 
@@ -330,33 +330,33 @@ func TestLinksHaveTheirOwnRules(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	sh := a.share("Viele Links", map[string]any{"maxDownloads": 5}, a.upload("a.bin", noise(5000)))
-	second := a.link(sh.ID, map[string]any{"name": "Oma", "maxDownloads": 1})
-	third := a.link(sh.ID, map[string]any{"name": "Verein", "password": "sesam öffne dich"})
+	sh := a.share("Many links", map[string]any{"maxDownloads": 5}, a.upload("a.bin", noise(5000)))
+	second := a.link(sh.ID, map[string]any{"name": "Gran", "maxDownloads": 1})
+	third := a.link(sh.ID, map[string]any{"name": "Club", "password": "open sesame ö"})
 	at := func(slug string) string { return strings.Replace(sh.link(0), sh.Slug, slug, 1) }
 	v := r.visitor()
 	status := func(what string, want int, path string) {
 		t.Helper()
 		if res, _ := v.get(path, nil); res.StatusCode != want {
-			t.Errorf("%s: %d statt %d", what, res.StatusCode, want)
+			t.Errorf("%s: %d instead of %d", what, res.StatusCode, want)
 		}
 	}
-	status("Oma", 200, at(second.Slug))
-	status("Verein ohne Passwort", 401, at(third.Slug))
-	if code := v.unlock(third.Slug, "sesam öffne dich"); code != 204 {
-		t.Fatalf("Passwort: %d", code)
+	status("Gran", 200, at(second.Slug))
+	status("Club without password", 401, at(third.Slug))
+	if code := v.unlock(third.Slug, "open sesame ö"); code != 204 {
+		t.Fatalf("password: %d", code)
 	}
-	status("Verein", 200, at(third.Slug))
-	// One ticket is good for one link: that of Oma does not open the first one for free, and the other way round.
+	status("Club", 200, at(third.Slug))
+	// One ticket is good for one link: that of Gran does not open the first one for free, and the other way round.
 	w := r.visitor()
 	if res, _ := w.get(at(second.Slug), nil); res.StatusCode != 410 {
-		t.Errorf("Oma ist aufgebraucht: %d", res.StatusCode)
+		t.Errorf("Gran is used up: %d", res.StatusCode)
 	}
 	if res, _ := w.get(at(sh.Slug), nil); res.StatusCode != 200 {
-		t.Errorf("Der erste Link: %d", res.StatusCode)
+		t.Errorf("the first link: %d", res.StatusCode)
 	}
 	if res, _ := w.get(at(second.Slug), nil); res.StatusCode != 410 {
-		t.Errorf("Oma mit fremdem Ticket: %d", res.StatusCode)
+		t.Errorf("Gran with a foreign ticket: %d", res.StatusCode)
 	}
 	state := func() linked {
 		t.Helper()
@@ -371,31 +371,31 @@ func TestLinksHaveTheirOwnRules(t *testing.T) {
 	// A lock on the first link leaves the others open. The lock of the share closes all of them, and gives them back
 	// as they were.
 	a.want(200, "PATCH", path+sh.ID, map[string]any{"locked": true}, nil)
-	status("Erster gesperrt", 403, "/api/share/"+sh.Slug)
-	status("Verein bleibt offen", 200, "/api/share/"+third.Slug)
+	status("first locked", 403, "/api/share/"+sh.Slug)
+	status("Club stays open", 200, "/api/share/"+third.Slug)
 	a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"locked": true}, nil)
-	status("Alles gesperrt", 403, "/api/share/"+third.Slug)
+	status("all locked", 403, "/api/share/"+third.Slug)
 	if s := state(); s.Status != "locked" {
-		t.Errorf("Freigabe: %s", s.Status)
+		t.Errorf("share: %s", s.Status)
 	}
 	a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"locked": false}, nil)
-	status("Erster bleibt gesperrt", 403, "/api/share/"+sh.Slug)
-	status("Verein wieder offen", 200, "/api/share/"+third.Slug)
+	status("first stays locked", 403, "/api/share/"+sh.Slug)
+	status("Club open again", 200, "/api/share/"+third.Slug)
 	a.want(200, "PATCH", path+sh.ID, map[string]any{"locked": false, "resetDownloads": true}, nil)
 	if l := state().Links[0]; l.DownloadCount != 0 || l.Status != "open" {
 		t.Errorf("%+v", l)
 	}
 	// A new address, and the end of a link.
 	a.want(200, "POST", path+third.ID+"/new-link", nil, nil)
-	status("Alte Adresse", 404, "/api/share/"+third.Slug)
+	status("old address", 404, "/api/share/"+third.Slug)
 	a.want(200, "DELETE", path+second.ID, nil, nil)
-	status("Gelöschter Link", 404, at(second.Slug))
+	status("deleted link", 404, at(second.Slug))
 	a.want(409, "DELETE", path+sh.ID, nil, nil)
 	// A link can only be reached through its own share.
-	other := a.share("Andere", nil, a.upload("b", []byte("b")))
+	other := a.share("Other", nil, a.upload("b", []byte("b")))
 	a.want(404, "PATCH", "/api/admin/shares/"+other.ID+"/links/"+third.ID, map[string]any{"locked": true}, nil)
 	// A key for uploads does not learn about them.
-	secret, _, err := r.store.CreateAPIKey(context.Background(), "", "Bau", "upload", sh.ID)
+	secret, _, err := r.store.CreateAPIKey(context.Background(), "", "Build", "upload", sh.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -404,7 +404,7 @@ func TestLinksHaveTheirOwnRules(t *testing.T) {
 	var seen linked
 	k.want(200, "GET", "/api/admin/shares/"+sh.ID, nil, &seen)
 	if len(seen.Links) != 1 {
-		t.Errorf("Der Schlüssel sieht %d Links", len(seen.Links))
+		t.Errorf("the key sees %d links", len(seen.Links))
 	}
 	k.want(403, "POST", "/api/admin/shares/"+sh.ID+"/links", map[string]any{}, nil)
 }
@@ -414,18 +414,18 @@ func TestRulesHoldOnEveryPublicWay(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	root := a.folder(nil, "Ordner")
-	file := a.uploadTo(root, "a.txt", []byte("inhalt"))
-	version := linked{testShare: a.share("Versionen", nil, a.upload("b.txt", []byte("inhalt")))}
-	folder, request := a.shareFolder("folder", "Baum", root, nil), a.shareFolder("request", "Eingang", root, nil)
+	root := a.folder(nil, "Folder")
+	file := a.uploadTo(root, "a.txt", []byte("content"))
+	version := linked{testShare: a.share("Versions", nil, a.upload("b.txt", []byte("content")))}
+	folder, request := a.shareFolder("folder", "Tree", root, nil), a.shareFolder("request", "Inbox", root, nil)
 	for _, x := range []struct {
 		name   string
 		status int
 		rules  map[string]any
 	}{
-		{"gesperrt", 403, map[string]any{"locked": true}},
-		{"abgelaufen", 410, map[string]any{"expiresAt": time.Now().Unix() - 1}},
-		{"Passwort", 401, map[string]any{"password": "sesam öffne dich"}},
+		{"locked", 403, map[string]any{"locked": true}},
+		{"expired", 410, map[string]any{"expiresAt": time.Now().Unix() - 1}},
+		{"password", 401, map[string]any{"password": "open sesame ö"}},
 	} {
 		for _, first := range []bool{true, false} {
 			slug := func(sh linked) string {
@@ -466,12 +466,12 @@ func TestRulesHoldOnEveryPublicWay(t *testing.T) {
 				raw, _ := io.ReadAll(res.Body)
 				res.Body.Close()
 				if res.StatusCode != x.status {
-					t.Errorf("%s, erster Link %v, %s: %d %s", x.name, first, r.shorten(way, vs, fs, rs), res.StatusCode, raw)
+					t.Errorf("%s, first link %v, %s: %d %s", x.name, first, r.shorten(way, vs, fs, rs), res.StatusCode, raw)
 				}
 			}
 			for _, s := range []string{vs, fs, rs} {
 				if _, page := v.get("/s/"+s, nil); bytes.Contains(page, []byte("og:")) {
-					t.Errorf("%s: Die Seite verrät etwas über die Freigabe", x.name)
+					t.Errorf("%s: the page gives away something about the share", x.name)
 				}
 			}
 		}
@@ -480,7 +480,7 @@ func TestRulesHoldOnEveryPublicWay(t *testing.T) {
 
 func (r *rig) shorten(way string, slugs ...string) string {
 	for i, s := range slugs {
-		way = strings.ReplaceAll(way, s, "{"+[]string{"Versionen", "Ordner", "Anfrage"}[i]+"}")
+		way = strings.ReplaceAll(way, s, "{"+[]string{"versions", "folder", "request"}[i]+"}")
 	}
 	return way
 }
@@ -519,7 +519,7 @@ func (v *visitor) bring(slug, name string, data []byte) guestUpload {
 		v.rig.t.Fatalf("%s: %d %s", name, code, slug)
 	}
 	if code, _ := v.do(u, slug, "PUT", "/parts/0", part(data, 0)); code != 200 {
-		v.rig.t.Fatalf("Teil: %d", code)
+		v.rig.t.Fatalf("part: %d", code)
 	}
 	return u
 }
@@ -527,9 +527,9 @@ func (v *visitor) bring(slug, name string, data []byte) guestUpload {
 func (v *visitor) finish(slug string, u guestUpload) (out guestUpload) {
 	v.rig.t.Helper()
 	if code, _ := v.do(u, slug, "POST", "/complete", []byte("{}")); code != 202 {
-		v.rig.t.Fatalf("Abschließen: %d", code)
+		v.rig.t.Fatalf("complete: %d", code)
 	}
-	v.rig.eventually("Datei ist da", func() bool {
+	v.rig.eventually("file has arrived", func() bool {
 		_, out = v.do(u, slug, "GET", "", nil)
 		return out.State == "done"
 	})
@@ -540,16 +540,16 @@ func TestRequestTakesFiles(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	inbox := a.folder(nil, "Eingang privat")
-	before := a.uploadTo(inbox, "foto.jpg", []byte("schon da"))
-	sh := a.shareFolder("request", "Bitte Fotos", inbox, map[string]any{"maxFile": 3 << 20, "maxTotal": 5 << 20, "maxFiles": 3})
+	inbox := a.folder(nil, "Private inbox")
+	before := a.uploadTo(inbox, "photo.jpg", []byte("existing"))
+	sh := a.shareFolder("request", "Photos please", inbox, map[string]any{"maxFile": 3 << 20, "maxTotal": 5 << 20, "maxFiles": 3})
 	v, w := r.visitor(), r.visitor()
 
 	// The page tells the limits and nothing about what is there.
 	_, page := v.get("/api/share/"+sh.Slug, nil)
-	for _, word := range []string{"foto.jpg", "Eingang privat", inbox, before} {
+	for _, word := range []string{"photo.jpg", "Private inbox", inbox, before} {
 		if bytes.Contains(page, []byte(word)) {
-			t.Errorf("Die Seite verrät %q: %s", word, page)
+			t.Errorf("the page gives away %q: %s", word, page)
 		}
 	}
 	for _, p := range []string{"/d/" + sh.Slug + "/" + before + "/x", "/api/share/" + sh.Slug + "/folders/" + inbox, "/d/" + sh.Slug + "/zip/" + inbox + "/x.zip", "/api/share/" + sh.Slug + "/files/" + before + "/preview"} {
@@ -560,18 +560,18 @@ func TestRequestTakesFiles(t *testing.T) {
 
 	// Two parts, a break, the rest. The name is taken: it gets a number, the old file stays as it is.
 	data := noise(2<<20 - 100)
-	u := v.bring(sh.Slug, "foto.jpg", data)
+	u := v.bring(sh.Slug, "photo.jpg", data)
 	code, there := v.do(u, sh.Slug, "GET", "", nil)
 	if code != 200 || len(there.Parts) != 1 || there.Token != "" {
 		t.Fatalf("%d %+v", code, there)
 	}
 	// Nobody else gets at it: not without the secret, not with that of another upload, not through another link.
-	x := w.bring(sh.Slug, "fremd.txt", []byte("fremd"))
+	x := w.bring(sh.Slug, "other.txt", []byte("other"))
 	second := a.link(sh.ID, nil)
 	for what, c := range map[string]struct {
 		u    guestUpload
 		slug string
-	}{"ohne Merkmal": {guestUpload{ID: u.ID}, sh.Slug}, "mit fremdem Merkmal": {guestUpload{ID: u.ID, Token: x.Token}, sh.Slug}, "über einen anderen Link": {u, second.Slug}} {
+	}{"without token": {guestUpload{ID: u.ID}, sh.Slug}, "with a foreign token": {guestUpload{ID: u.ID, Token: x.Token}, sh.Slug}, "through another link": {u, second.Slug}} {
 		for _, way := range []string{"GET ", "PUT /parts/1", "POST /complete", "DELETE "} {
 			method, more, _ := strings.Cut(way, " ")
 			var body []byte
@@ -584,12 +584,12 @@ func TestRequestTakesFiles(t *testing.T) {
 		}
 	}
 	if code, _ := v.do(u, sh.Slug, "POST", "/complete", []byte("{}")); code != 409 {
-		t.Errorf("Unvollständig abgeschlossen: %d", code)
+		t.Errorf("completed while incomplete: %d", code)
 	}
 	if code, _ := v.do(u, sh.Slug, "PUT", "/parts/1", part(data, 1)); code != 200 {
-		t.Fatalf("Zweiter Teil: %d", code)
+		t.Fatalf("second part: %d", code)
 	}
-	if done := v.finish(sh.Slug, u); done.SHA256 != sum(data) || done.Name != "foto.jpg" {
+	if done := v.finish(sh.Slug, u); done.SHA256 != sum(data) || done.Name != "photo.jpg" {
 		t.Errorf("%+v", done)
 	}
 	names := map[string]int64{}
@@ -603,11 +603,11 @@ func TestRequestTakesFiles(t *testing.T) {
 	for _, f := range stored.Files {
 		names[f.Name] = f.Size
 	}
-	if names["foto.jpg"] != 8 || names["foto (2).jpg"] != int64(len(data)) {
+	if names["photo.jpg"] != 8 || names["photo (2).jpg"] != int64(len(data)) {
 		t.Fatalf("%v", names)
 	}
 	if code, _ := v.do(u, sh.Slug, "DELETE", "", nil); code != 409 {
-		t.Errorf("Angekommenes gelöscht: %d", code)
+		t.Errorf("deleted what had arrived: %d", code)
 	}
 
 	// The owner's list of unfinished uploads has only their own.
@@ -617,73 +617,73 @@ func TestRequestTakesFiles(t *testing.T) {
 	}
 
 	// The limits.
-	if _, code := v.begin(sh.Slug, "riesig", 3<<20+1); code != 413 {
-		t.Errorf("Zu große Datei: %d", code)
+	if _, code := v.begin(sh.Slug, "huge", 3<<20+1); code != 413 {
+		t.Errorf("file too large: %d", code)
 	}
-	if _, code := v.begin(sh.Slug, "negativ", -1); code != 400 {
-		t.Errorf("Negative Größe: %d", code)
+	if _, code := v.begin(sh.Slug, "negative", -1); code != 400 {
+		t.Errorf("negative size: %d", code)
 	}
-	if _, code := v.begin(sh.Slug, "zu viel", 3<<20+0); code != 200 {
-		t.Errorf("Passt noch: %d", code)
+	if _, code := v.begin(sh.Slug, "too much", 3<<20+0); code != 200 {
+		t.Errorf("still fits: %d", code)
 	}
-	if _, code := v.begin(sh.Slug, "einer mehr", 1); code != 409 {
-		t.Errorf("Vierte Datei: %d", code)
+	if _, code := v.begin(sh.Slug, "one more", 1); code != 409 {
+		t.Errorf("fourth file: %d", code)
 	}
 	// Whatever is cancelled makes room again. What has arrived counts until the owner says otherwise.
 	if code, _ := w.do(x, sh.Slug, "DELETE", "", nil); code != 204 {
-		t.Errorf("Abbrechen: %d", code)
+		t.Errorf("cancel: %d", code)
 	}
-	if _, code := v.begin(sh.Slug, "wieder Platz", 1<<20); code != 409 {
-		t.Errorf("Mehr als insgesamt erlaubt: %d", code)
+	if _, code := v.begin(sh.Slug, "room again", 1<<20); code != 409 {
+		t.Errorf("more than allowed in total: %d", code)
 	}
-	small, code := v.begin(sh.Slug, "wieder Platz", 1)
+	small, code := v.begin(sh.Slug, "room again", 1)
 	if code != 200 {
-		t.Errorf("Nach dem Abbrechen: %d", code)
+		t.Errorf("after cancelling: %d", code)
 	}
 	_ = small
 	a.want(204, "DELETE", "/api/admin/files/"+u.ID, nil, nil)
-	if _, code := v.begin(sh.Slug, "noch eine", 1); code != 409 {
-		t.Errorf("Gelöschte Dateien geben Platz frei: %d", code)
+	if _, code := v.begin(sh.Slug, "another", 1); code != 409 {
+		t.Errorf("deleted files make room: %d", code)
 	}
 	var after linked
 	if a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"resetReceived": true}, &after); after.Received.Files != 2 || after.Received.Open != 2 {
-		t.Errorf("Nach dem Zurücksetzen: %+v", after.Received)
+		t.Errorf("after the reset: %+v", after.Received)
 	}
 	// No request without an end.
 	for _, bad := range []map[string]any{{"maxTotal": 0}, {"maxFiles": 0}, {"maxFile": -1}} {
 		a.want(400, "PATCH", "/api/admin/shares/"+sh.ID, bad, nil)
 	}
-	a.want(400, "POST", "/api/admin/shares", map[string]any{"name": "ohne Ordner", "kind": "request"}, nil)
+	a.want(400, "POST", "/api/admin/shares", map[string]any{"name": "no folder", "kind": "request"}, nil)
 }
 
 func TestIdleUploadsMakeWay(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	sh := a.shareFolder("request", "Eng", a.folder(nil, "E"), map[string]any{"maxFiles": 2})
+	sh := a.shareFolder("request", "Tight", a.folder(nil, "E"), map[string]any{"maxFiles": 2})
 	v := r.visitor()
-	old, _ := v.begin(sh.Slug, "alt", 10)
-	young, _ := v.begin(sh.Slug, "jung", 10)
-	if _, code := v.begin(sh.Slug, "neu", 10); code != 409 {
-		t.Fatalf("Zu früh verdrängt: %d", code)
+	old, _ := v.begin(sh.Slug, "old", 10)
+	young, _ := v.begin(sh.Slug, "young", 10)
+	if _, code := v.begin(sh.Slug, "new", 10); code != 409 {
+		t.Fatalf("pushed out too early: %d", code)
 	}
 	r.touch(old.ID, -2*guestIdle)
-	if _, code := v.begin(sh.Slug, "neu", 10); code != 200 {
-		t.Fatalf("Ein stehen gebliebener Upload hält den Platz: %d", code)
+	if _, code := v.begin(sh.Slug, "new", 10); code != 200 {
+		t.Fatalf("a stalled upload holds the place: %d", code)
 	}
 	if code, _ := v.do(old, sh.Slug, "GET", "", nil); code != 404 {
-		t.Errorf("Der alte ist noch da: %d", code)
+		t.Errorf("the old one is still there: %d", code)
 	}
 	if exists(r.srv.uploadPath(old.ID)) {
-		t.Error("Seine Datei liegt noch auf der Platte")
+		t.Error("its file is still on disk")
 	}
 	if code, _ := v.do(young, sh.Slug, "GET", "", nil); code != 200 {
-		t.Errorf("Der junge ist weg: %d", code)
+		t.Errorf("the young one is gone: %d", code)
 	}
 	r.touch(young.ID, -guestUploadLife-time.Minute)
 	r.srv.tidy(context.Background())
 	if code, _ := v.do(young, sh.Slug, "GET", "", nil); code != 404 {
-		t.Errorf("Nach einem Tag noch da: %d", code)
+		t.Errorf("still there after a day: %d", code)
 	}
 }
 
@@ -698,7 +698,7 @@ func TestRequestKeepsTheReserve(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, func(c *config.Config, _ *Options) { c.ReserveBytes = 1 << 60 })
 	a := r.admin()
-	sh := a.shareFolder("request", "Voll", a.folder(nil, "E"), nil)
+	sh := a.shareFolder("request", "Full", a.folder(nil, "E"), nil)
 	if _, code := r.visitor().begin(sh.Slug, "a", 1); code != 507 {
 		t.Fatalf("%d", code)
 	}
@@ -708,7 +708,7 @@ func TestRequestKeepsTheReserve(t *testing.T) {
 func TestStalledPartsMakeRoom(t *testing.T) {
 	r := newRig(t, behindProxy)
 	a := r.admin()
-	sh := a.shareFolder("request", "Begehrt", a.folder(nil, "E"), nil)
+	sh := a.shareFolder("request", "Popular", a.folder(nil, "E"), nil)
 	u, _ := r.from(1).begin(sh.Slug, "a.bin", 1<<20)
 	for i := range 140 {
 		r.idleLine(100+i, "PUT /api/share/"+sh.Slug+"/uploads/"+u.ID+"/parts/0", "X-Upload-Token: "+u.Token+"\r\nContent-Length: 1048576\r\n")
@@ -716,7 +716,7 @@ func TestStalledPartsMakeRoom(t *testing.T) {
 	}
 	time.Sleep(1100 * time.Millisecond)
 	v := r.from(5000)
-	f := v.bring(sh.Slug, "echt.bin", noise(1000))
+	f := v.bring(sh.Slug, "real.bin", noise(1000))
 	v.finish(sh.Slug, f)
 }
 
@@ -732,8 +732,8 @@ func TestSumsByCountryAndDevice(t *testing.T) {
 			}
 		})
 		a := r.admin()
-		sh := a.share("Zahlen", nil, a.upload("a.bin", noise(1000)))
-		second := a.link(sh.ID, map[string]any{"name": "Zwei"})
+		sh := a.share("Numbers", nil, a.upload("a.bin", noise(1000)))
+		second := a.link(sh.ID, map[string]any{"name": "Two"})
 		for i, country := range []string{"DE", "AT", "<script>"} {
 			v := r.visitor()
 			if trusted {
@@ -745,7 +745,7 @@ func TestSumsByCountryAndDevice(t *testing.T) {
 			v.get(strings.Replace(sh.link(0), sh.Slug, second.Slug, 1), nil)
 		}
 		var out struct{ Links, Countries, Devices []store.ValueSums }
-		r.eventually("Alles gebucht", func() bool {
+		r.eventually("all booked", func() bool {
 			a.want(200, "GET", "/api/admin/stats?days=7&share="+sh.ID, nil, &out)
 			return len(out.Links) == 1 && out.Links[0].Bytes == 3000
 		})
@@ -757,7 +757,7 @@ func TestSumsByCountryAndDevice(t *testing.T) {
 			countries[c.Value] = c.Downloads
 		}
 		if want := map[bool]string{true: "map[:1 AT:1 DE:1]", false: "map[:3]"}[trusted]; fmt.Sprint(countries) != want {
-			t.Errorf("Vertraut %v: %v", trusted, countries)
+			t.Errorf("trusted %v: %v", trusted, countries)
 		}
 	}
 	for agent, want := range map[string]string{"curl/8.9": "tool", "Mozilla/5.0 (Windows NT 10.0)": "computer", "Mozilla/5.0 (Linux; Android 16; SM-X910)": "tablet",
@@ -772,18 +772,18 @@ func TestCardForMessengers(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	sh := a.share("Ein sehr langer Name für eine Freigabe, der über mehrere Zeilen geht 🎉 "+strings.Repeat("und weiter ", 12), map[string]any{"accent": "#112233"}, a.upload("a.bin", noise(1000)))
+	sh := a.share("A very long name for a share by Jürgen that spans several lines 🎉 "+strings.Repeat("and so on ", 12), map[string]any{"accent": "#112233"}, a.upload("a.bin", noise(1000)))
 	v := r.visitor()
 	_, page := v.get("/s/"+sh.Slug, nil)
 	_, rest, found := strings.Cut(string(page), `og:image" content="http://localhost`)
 	path, _, _ := strings.Cut(rest, `"`)
 	if !found {
-		t.Skip("Die Oberfläche ist nicht eingebaut")
+		t.Skip("the web interface is not built in")
 	}
 	res, raw := v.get(path, nil)
 	img, err := png.Decode(bytes.NewReader(raw))
 	if err != nil || res.StatusCode != 200 || img.Bounds().Dx() != 1200 || img.Bounds().Dy() != 630 || len(raw) > 300_000 {
-		t.Fatalf("%d, %d Bytes, %v", res.StatusCode, len(raw), err)
+		t.Fatalf("%d, %d bytes, %v", res.StatusCode, len(raw), err)
 	}
 	if to := os.Getenv("PARCELYARD_CARD"); to != "" { // to have a look at it
 		os.WriteFile(to, raw, 0o600)
@@ -795,7 +795,7 @@ func TestQuickLink(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	id := a.upload("foto.jpg", []byte("bild"))
+	id := a.upload("photo.jpg", []byte("image"))
 	var one, two struct {
 		testShare
 		Name      string
@@ -803,62 +803,62 @@ func TestQuickLink(t *testing.T) {
 	}
 	a.want(200, "POST", "/api/admin/shares/quick", map[string]any{"files": []string{id}}, &one)
 	a.want(200, "POST", "/api/admin/shares/quick", map[string]any{"files": []string{id}}, &two)
-	if days := time.Until(time.Unix(one.ExpiresAt, 0)).Hours() / 24; one.Name != "foto" || two.Name != "foto (2)" || days < 6.9 || days > 7 {
-		t.Fatalf("%q %q, %.1f Tage", one.Name, two.Name, days)
+	if days := time.Until(time.Unix(one.ExpiresAt, 0)).Hours() / 24; one.Name != "photo" || two.Name != "photo (2)" || days < 6.9 || days > 7 {
+		t.Fatalf("%q %q, %.1f days", one.Name, two.Name, days)
 	}
-	if _, body := r.visitor().get(one.link(0), nil); string(body) != "bild" {
+	if _, body := r.visitor().get(one.link(0), nil); string(body) != "image" {
 		t.Errorf("%s", body)
 	}
 	r.visitor().want(401, "POST", "/api/admin/shares/quick", map[string]any{"files": []string{id}}, nil)
-	a.want(404, "POST", "/api/admin/shares/quick", map[string]any{"files": []string{"gibtesnicht"}}, nil)
+	a.want(404, "POST", "/api/admin/shares/quick", map[string]any{"files": []string{"missing"}}, nil)
 }
 
 func TestR2AsksTheLinkThatIsUsed(t *testing.T) {
 	t.Parallel()
 	r, b := newR2Rig(t, nil)
 	a := r.admin()
-	id := a.upload("groß.zip", noise(4000))
-	sh := a.share("Gemischt", map[string]any{"password": "sesam öffne dich"}, id)
+	id := a.upload("big.zip", noise(4000))
+	sh := a.share("Mixed", map[string]any{"password": "open sesame ö"}, id)
 	time.Sleep(50 * time.Millisecond)
 	if b.count() > 1 || r.ready(id) {
-		t.Fatal("Eine Freigabe nur mit Passwort hat eine Kopie in R2")
+		t.Fatal("a share only with password has a copy in R2")
 	}
 	open := a.link(sh.ID, nil)
 	counted := a.link(sh.ID, map[string]any{"maxDownloads": 3})
-	r.eventually("Kopie in R2", func() bool { return r.ready(id) })
+	r.eventually("copy in R2", func() bool { return r.ready(id) })
 	v := r.visitor()
 	at := func(slug string) string { return strings.Replace(sh.link(0), sh.Slug, slug, 1) }
 	if res, _ := v.get(at(open.Slug), nil); res.StatusCode != 302 {
-		t.Errorf("Offener Link: %d", res.StatusCode)
+		t.Errorf("open link: %d", res.StatusCode)
 	}
 	if res, _ := v.get(at(counted.Slug), nil); res.StatusCode != 200 {
-		t.Errorf("Link mit Höchstzahl: %d", res.StatusCode)
+		t.Errorf("link with a limit: %d", res.StatusCode)
 	}
-	v.unlock(sh.Slug, "sesam öffne dich")
+	v.unlock(sh.Slug, "open sesame ö")
 	if res, _ := v.get(sh.link(0), nil); res.StatusCode != 200 {
-		t.Errorf("Link mit Passwort: %d", res.StatusCode)
+		t.Errorf("link with password: %d", res.StatusCode)
 	}
 	a.want(200, "DELETE", "/api/admin/shares/"+sh.ID+"/links/"+open.ID, nil, nil)
-	r.eventually("Kopie entfernt", func() bool { return b.count() == 0 })
+	r.eventually("copy removed", func() bool { return b.count() == 0 })
 
 	// A shared folder brings its files along, and takes them back when they leave it.
-	f := a.folder(nil, "Groß")
-	a.shareFolder("folder", "Ordner", f, nil)
+	f := a.folder(nil, "Large")
+	a.shareFolder("folder", "Folder", f, nil)
 	a.want(204, "PATCH", "/api/admin/files/"+id, map[string]any{"move": true, "folder": f}, nil)
-	r.eventually("Kopie aus dem Ordner", func() bool { return r.ready(id) })
+	r.eventually("copy from the folder", func() bool { return r.ready(id) })
 	a.want(204, "PATCH", "/api/admin/files/"+id, map[string]any{"move": true, "folder": nil}, nil)
-	r.eventually("Kopie wieder entfernt", func() bool { return b.count() == 0 })
+	r.eventually("copy removed again", func() bool { return b.count() == 0 })
 }
 
 func TestCookiesOfFolderFilesStayApart(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	root := a.folder(nil, "Viele")
+	root := a.folder(nil, "Many")
 	for i := range 5 {
 		a.uploadTo(root, fmt.Sprintf("%d.bin", i), noise(100+i))
 	}
-	sh := a.shareFolder("folder", "Viele", root, nil)
+	sh := a.shareFolder("folder", "Many", root, nil)
 	v := r.visitor()
 	var page struct{ Folder listing }
 	v.want(200, "GET", "/api/share/"+sh.Slug, nil, &page)
@@ -868,12 +868,12 @@ func TestCookiesOfFolderFilesStayApart(t *testing.T) {
 	}
 	at, _ := url.Parse("https://localhost")
 	if n := len(v.client.Jar.Cookies(at)); n != 0 {
-		t.Errorf("%d Cookies werden überallhin geschickt", n)
+		t.Errorf("%d cookies are sent everywhere", n)
 	}
 	var after linked
 	a.want(200, "GET", "/api/admin/shares/"+sh.ID, nil, &after)
 	if after.Links[0].DownloadCount != 5 {
-		t.Errorf("%d statt 5 Downloads", after.Links[0].DownloadCount)
+		t.Errorf("%d instead of 5 downloads", after.Links[0].DownloadCount)
 	}
 }
 
@@ -882,20 +882,20 @@ func TestRunningZipIsShown(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	root := a.folder(nil, "Reise")
+	root := a.folder(nil, "Trip")
 	a.uploadTo(root, "a.bin", noise(20<<20))
-	sh := a.shareFolder("folder", "Norwegen", root, nil)
+	sh := a.shareFolder("folder", "Norway", root, nil)
 	l := a.link(sh.ID, map[string]any{"name": "Forum"})
 	res := r.visitor().request("GET", "/d/"+l.Slug+"/zip/"+root+"/x.zip", nil, nil)
 	defer res.Body.Close()
 	io.CopyN(io.Discard, res.Body, 1<<20)
 	x := a.waitTransfer("download", true)
-	if x.Name != "Norwegen.zip" || x.Share != "Norwegen" || x.Size < 20<<20 || x.Done < 1<<20 {
+	if x.Name != "Norway.zip" || x.Share != "Norway" || x.Size < 20<<20 || x.Done < 1<<20 {
 		t.Fatalf("%+v", x)
 	}
 	a.want(204, "DELETE", "/api/admin/transfers/download/"+x.ID, nil, nil)
 	if _, err := io.Copy(io.Discard, res.Body); err == nil {
-		t.Fatal("Das ZIP lief zu Ende")
+		t.Fatal("the ZIP ran to the end")
 	}
 	a.waitTransfer("download", false)
 }
@@ -904,14 +904,14 @@ func TestFileKnowsTheFolderSharesItIsIn(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	root := a.folder(nil, "Reise")
-	id := a.uploadTo(a.folder(root, "Tag 1"), "a.txt", []byte("a"))
+	root := a.folder(nil, "Trip")
+	id := a.uploadTo(a.folder(root, "Day 1"), "a.txt", []byte("a"))
 	outside := a.upload("b.txt", []byte("b"))
-	a.shareFolder("folder", "Norwegen", root, nil)
+	a.shareFolder("folder", "Norway", root, nil)
 	var in, not []struct{ Name string }
 	a.want(200, "GET", "/api/admin/files/"+id+"/shares", nil, &in)
 	a.want(200, "GET", "/api/admin/files/"+outside+"/shares", nil, &not)
-	if len(in) != 1 || in[0].Name != "Norwegen" || len(not) != 0 {
+	if len(in) != 1 || in[0].Name != "Norway" || len(not) != 0 {
 		t.Fatalf("%+v %+v", in, not)
 	}
 }

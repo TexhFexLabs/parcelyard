@@ -79,14 +79,14 @@ func TestShareStatus(t *testing.T) {
 		{"open", func(s *Share) { s.MaxDownloads = ptr(1) }},
 	} {
 		if sh, _ := st.share(t, fmt.Sprint(i), f, c.change); sh.Status != c.want {
-			t.Errorf("Fall %d: %s statt %s", i, sh.Status, c.want)
+			t.Errorf("case %d: %s instead of %s", i, sh.Status, c.want)
 		}
 	}
 	if _, err := st.CreateShare(ctx, "", "0"); !errors.Is(err, ErrExists) {
-		t.Errorf("Gleicher Name: %v", err)
+		t.Errorf("same name: %v", err)
 	}
-	if _, err := st.ShareBySlug(ctx, "gibtesnicht"); !errors.Is(err, ErrNotFound) {
-		t.Errorf("Unbekannter Link: %v", err)
+	if _, err := st.ShareBySlug(ctx, "missing"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown link: %v", err)
 	}
 }
 
@@ -107,7 +107,7 @@ func TestDownloadsNeverPassTheLimit(t *testing.T) {
 	wg.Wait()
 	sh = must(st.Share(ctx, sh.ID))(t)
 	if good.Load() != 5 || sh.DownloadCount != 5 || sh.Status != "exhausted" {
-		t.Fatalf("%d Downloads, gezählt %d, %s", good.Load(), sh.DownloadCount, sh.Status)
+		t.Fatalf("%d downloads, counted %d, %s", good.Load(), sh.DownloadCount, sh.Status)
 	}
 }
 
@@ -118,15 +118,15 @@ func TestReservations(t *testing.T) {
 	left := func(want int64) {
 		t.Helper()
 		if got := must(st.TicketLeft(ctx, ticket, it.ID))(t); got != want {
-			t.Fatalf("Übrig %d statt %d", got, want)
+			t.Fatalf("left %d instead of %d", got, want)
 		}
 	}
 	left(500) // half the size is spare
 	if err := st.TakeBytes(ctx, ticket, it.ID, 501); !errors.Is(err, ErrSpent) {
-		t.Fatalf("Zu viel: %v", err)
+		t.Fatalf("too much: %v", err)
 	}
-	if err := st.TakeBytes(ctx, ticket, "andere", 1); !errors.Is(err, ErrSpent) {
-		t.Fatalf("Andere Datei: %v", err)
+	if err := st.TakeBytes(ctx, ticket, "other", 1); !errors.Is(err, ErrSpent) {
+		t.Fatalf("other file: %v", err)
 	}
 	// 400 of the first 1000 bytes went out.
 	if err := st.SettleBytes(ctx, ticket, 1000, 600); err != nil {
@@ -144,7 +144,7 @@ func TestReservations(t *testing.T) {
 	}
 	wg.Wait()
 	if good.Load() != 3 {
-		t.Fatalf("%d gleichzeitige Reservierungen", good.Load())
+		t.Fatalf("%d concurrent reservations", good.Load())
 	}
 	left(200)
 	// The server crashes. What was held is there again, once.
@@ -156,13 +156,13 @@ func TestReservations(t *testing.T) {
 	}
 	st.db.Exec("UPDATE tickets SET expires_at = 1")
 	if err := st.TakeBytes(ctx, ticket, it.ID, 1); !errors.Is(err, ErrSpent) {
-		t.Fatalf("Abgelaufen: %v", err)
+		t.Fatalf("expired: %v", err)
 	}
 	if err := st.Tidy(ctx); err != nil {
 		t.Fatal(err)
 	}
 	// A share without a limit leaves no ticket behind.
-	open, item := st.share(t, "frei", st.file(t, "b", 10), nil)
+	open, item := st.share(t, "free", st.file(t, "b", 10), nil)
 	must(st.StartDownload(ctx, Visit{Share: open.ID, Item: item.ID}, item.ID, 10, 10, false))(t)
 	var n int
 	if st.db.QueryRow("SELECT count(*) FROM tickets").Scan(&n); n != 0 {
@@ -177,8 +177,8 @@ func TestChoices(t *testing.T) {
 	if c := must(st.DefaultChoice(ctx))(t); c != Automatic {
 		t.Fatal(c)
 	}
-	if st.SetDefaultChoice(ctx, "quatsch") == nil || st.SetDefaultChoice(ctx, Inherit) == nil {
-		t.Fatal("Ungültige Vorgabe angenommen")
+	if st.SetDefaultChoice(ctx, "nonsense") == nil || st.SetDefaultChoice(ctx, Inherit) == nil {
+		t.Fatal("invalid default accepted")
 	}
 	for _, err := range []error{st.SetDefaultChoice(ctx, OnlyServer), st.SetShareChoice(ctx, sh.ID, AlsoR2), st.SetFileChoice(ctx, file, Automatic)} {
 		if err != nil {
@@ -189,7 +189,7 @@ func TestChoices(t *testing.T) {
 	if len(offers) != 1 || offers[0].Own != Automatic || offers[0].OfShare != AlsoR2 || !offers[0].Current {
 		t.Fatalf("%+v", offers)
 	}
-	if err := st.SetFileChoice(ctx, "gibtesnicht", AlsoR2); !errors.Is(err, ErrNotFound) {
+	if err := st.SetFileChoice(ctx, "missing", AlsoR2); !errors.Is(err, ErrNotFound) {
 		t.Fatal(err)
 	}
 	// The wish of an upload stays with the file, and goes with it.
@@ -212,7 +212,7 @@ func TestChoices(t *testing.T) {
 	st.DeleteUpload(ctx, dropped.ID)
 	st.TrashFile(ctx, u.ID)
 	if count() != 1 {
-		t.Fatalf("%d Einträge statt 1", count())
+		t.Fatalf("%d entries instead of 1", count())
 	}
 }
 
@@ -236,16 +236,16 @@ func old(t *testing.T, version int) string {
 	}
 	run(fmt.Sprintf("PRAGMA user_version = %d", version))
 	later := time.Now().Add(time.Hour).Unix()
-	run("INSERT INTO settings VALUES ('password', 'geheim')")
-	run("INSERT INTO sessions VALUES (?, ?, ?, ?)", Hash("sitzung"), now(), now(), later)
-	run("INSERT INTO api_keys (id, name, hint, token_hash, scope, created_at) VALUES ('k', 'Bau', 'abcd', ?, 'upload', 1)", Hash("schluessel"))
-	run("INSERT INTO folders VALUES ('o', NULL, 'Ordner', 1)")
+	run("INSERT INTO settings VALUES ('password', 'secret')")
+	run("INSERT INTO sessions VALUES (?, ?, ?, ?)", Hash("session"), now(), now(), later)
+	run("INSERT INTO api_keys (id, name, hint, token_hash, scope, created_at) VALUES ('k', 'Build', 'abcd', ?, 'upload', 1)", Hash("api-key"))
+	run("INSERT INTO folders VALUES ('o', NULL, 'Folder', 1)")
 	for _, f := range []string{"f1", "f2"} {
 		run("INSERT INTO files (id, folder_id, name, size, sha256, created_at) VALUES (?, 'o', ?, 100, 'x', 1)", f, f)
 	}
-	run("INSERT INTO uploads (id, folder_id, name, size, chunk_size, modified, state, created_at, updated_at) VALUES ('u', 'o', 'halb', 100, 50, 1, 'open', 1, ?)", now())
+	run("INSERT INTO uploads (id, folder_id, name, size, chunk_size, modified, state, created_at, updated_at) VALUES ('u', 'o', 'half', 100, 50, 1, 'open', 1, ?)", now())
 	run("INSERT INTO upload_parts VALUES ('u', 0, 'x')")
-	run("INSERT INTO shares (id, slug, name, use_r2, created_at, updated_at) VALUES ('s1', 'link1', 'Mit R2', 1, 1, 1), ('s2', 'link2', 'Ohne R2', 0, 1, 1)")
+	run("INSERT INTO shares (id, slug, name, use_r2, created_at, updated_at) VALUES ('s1', 'link1', 'With R2', 1, 1, 1), ('s2', 'link2', 'Without R2', 0, 1, 1)")
 	if version >= 4 { // from here on Parcelyard writes both, see SetShareChoice
 		run("INSERT INTO share_choices VALUES ('s2', 'server')")
 	}
@@ -263,17 +263,17 @@ func TestMigrationsKeepEverything(t *testing.T) {
 		for range 2 { // the second start finds nothing to do
 			st, err := Open(path)
 			if err != nil {
-				t.Fatalf("Von Stand %d: %v", version, err)
+				t.Fatalf("from version %d: %v", version, err)
 			}
 			s1, s2 := must(st.ShareBySlug(ctx, "link1"))(t), must(st.ShareBySlug(ctx, "link2"))(t)
 			if s1.Storage != Inherit || s2.Storage != OnlyServer || s1.Versions[0].Items[0].FileID != "f1" {
-				t.Errorf("Freigaben: %+v %+v", s1, s2)
+				t.Errorf("shares: %+v %+v", s1, s2)
 			}
 			u := must(st.Upload(ctx, "u"))(t)
-			if err := st.CheckSession(ctx, "sitzung"); err != nil || len(u.Parts) != 1 {
-				t.Errorf("Sitzung %v, Upload %+v", err, u)
+			if err := st.CheckSession(ctx, "session"); err != nil || len(u.Parts) != 1 {
+				t.Errorf("session %v, upload %+v", err, u)
 			}
-			if _, err := st.CheckAPIKey(ctx, "schluessel"); err != nil {
+			if _, err := st.CheckAPIKey(ctx, "api-key"); err != nil {
 				t.Error(err)
 			}
 			if err := st.TakeBytes(ctx, "ticket", "i1", 30); err != nil {
@@ -289,20 +289,20 @@ func TestMigrationsKeepEverything(t *testing.T) {
 			}
 			rows.Close()
 			if bad > 0 {
-				t.Errorf("%d kaputte Verweise", bad)
+				t.Errorf("%d broken references", bad)
 			}
 			st.Close()
 		}
 		copies, _ := filepath.Glob(filepath.Join(filepath.Dir(path), "backups", "before-migration-*.db"))
 		if len(copies) != 1 {
-			t.Fatalf("Sicherungen vor der Umstellung: %v", copies)
+			t.Fatalf("backups before the migration: %v", copies)
 		}
 		db, _ := sql.Open("sqlite", copies[0])
 		var was int
 		db.QueryRow("PRAGMA user_version").Scan(&was)
 		db.Close()
 		if was != version {
-			t.Errorf("Die Sicherung hat Stand %d statt %d", was, version)
+			t.Errorf("the backup has version %d instead of %d", was, version)
 		}
 	}
 }
@@ -314,13 +314,13 @@ func TestNoMigrationWithoutBackup(t *testing.T) {
 	}
 	if st, err := Open(path); err == nil {
 		st.Close()
-		t.Fatal("Umgestellt, obwohl die Sicherung nicht ging")
+		t.Fatal("migrated although the backup failed")
 	}
 	db, _ := sql.Open("sqlite", path)
 	defer db.Close()
 	var version int
 	if db.QueryRow("PRAGMA user_version").Scan(&version); version != 3 {
-		t.Fatalf("Stand %d", version)
+		t.Fatalf("version %d", version)
 	}
 }
 
@@ -365,13 +365,13 @@ func TestWayBack(t *testing.T) {
 	st.db.QueryRow("SELECT (SELECT use_r2 FROM shares WHERE id = 's1'), (SELECT use_r2 FROM shares WHERE id = 's2')").Scan(&one, &two)
 	st.Close()
 	if version != len(migrations)-1 || one != 0 || two != 1 || !slices.Equal(before, shape()) {
-		t.Fatalf("Stand %d, use_r2 %d %d", version, one, two)
+		t.Fatalf("version %d, use_r2 %d %d", version, one, two)
 	}
 	// And forward again, with the choices still there.
 	st = must(Open(path))(t)
 	defer st.Close()
 	if sh := must(st.Share(ctx, "s2"))(t); sh.Storage != AlsoR2 {
-		t.Errorf("Wahl nach dem Rückweg: %q", sh.Storage)
+		t.Errorf("choice after the way back: %q", sh.Storage)
 	}
 }
 
@@ -394,7 +394,7 @@ func TestChangesMadeAfterTheWayBackHold(t *testing.T) {
 	st = must(Open(path))(t)
 	defer st.Close()
 	if off, on := must(st.Share(ctx, "s1"))(t), must(st.Share(ctx, "s2"))(t); off.Storage != OnlyServer || on.Storage != Inherit {
-		t.Errorf("Ausgeschaltet: %q, eingeschaltet: %q", off.Storage, on.Storage)
+		t.Errorf("switched off: %q, switched on: %q", off.Storage, on.Storage)
 	}
 }
 
@@ -405,6 +405,6 @@ func TestNewerDatabaseIsRefused(t *testing.T) {
 	db.Close()
 	if st, err := Open(path); err == nil {
 		st.Close()
-		t.Fatal("Eine neuere Datenbank wurde angenommen")
+		t.Fatal("a newer database was accepted")
 	}
 }

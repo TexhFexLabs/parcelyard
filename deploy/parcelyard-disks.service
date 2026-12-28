@@ -1,4 +1,4 @@
-# Copy to /etc/systemd/system. Which disks are meant is in /etc/default/parcelyard-disks, see docs/setup.md.
+# Copy to /etc/systemd/system. Which disks are meant is in /etc/default/parcelyard-disks, see https://parcelyard.dev/guide/storage.
 [Unit]
 Description=Write down the condition of the disks for Parcelyard
 

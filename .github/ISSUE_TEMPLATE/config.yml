@@ -1,0 +1,4 @@
+blank_issues_enabled: false
+contact_links:
+  - { name: Question, url: "https://github.com/TexhFexLabs/parcelyard/discussions", about: Setting up, using, anything that is not a mistake }
+  - { name: Security problem, url: "https://github.com/TexhFexLabs/parcelyard/security/advisories/new", about: Please report it privately }

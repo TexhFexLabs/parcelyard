@@ -43,7 +43,7 @@ restore
 
 if [ -e /etc/systemd/system/parcelyard-disks.timer ]; then
   printf '\n  The timer for the condition of the disks goes as well. This needs sudo.\n'
-  sudo systemctl disable --now parcelyard-disks.timer >> "$log" 2>&1
+  sudo systemctl disable --now parcelyard-disks.timer 2>&1 | cat >> "$log"
   sudo rm -rf /etc/systemd/system/parcelyard-disks.timer /etc/systemd/system/parcelyard-disks.service \
     /etc/default/parcelyard-disks /usr/local/sbin/parcelyard-disks /var/lib/parcelyard-disks
   sudo systemctl daemon-reload

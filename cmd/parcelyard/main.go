@@ -444,11 +444,18 @@ func stepBack(ctx context.Context) error {
 	if health(ctx) == nil {
 		return errors.New("the server is still running. Stop it first: docker compose stop parcelyard")
 	}
-	_, st, err := existing()
+	cfg, st, err := existing()
 	if err != nil {
 		return err
 	}
 	defer st.Close()
+	// Came through an update: the one before is still there and adapts the database itself.
+	if there, err := update.Reject(cfg.DataDir, version); err != nil {
+		return err
+	} else if there {
+		fmt.Println("Version " + version + " is put aside. Start Parcelyard again, then the version before runs: docker compose up -d")
+		return nil
+	}
 	if err := st.StepBack(ctx); err != nil {
 		return err
 	}

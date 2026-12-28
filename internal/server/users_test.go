@@ -53,7 +53,7 @@ func TestInvitationWorksOnce(t *testing.T) {
 		t.Fatalf("%+v", about)
 	}
 	// Looking at it and a password that is too short do not use it up.
-	r.visitor().want(400, "POST", "/api/admin/invite/accept", obj{"code": link.code(), "password": "zu kurz"}, nil)
+	r.visitor().want(400, "POST", "/api/admin/invite/accept", obj{"code": link.code(), "password": "short"}, nil)
 	var good atomic.Int64
 	var wg sync.WaitGroup
 	for range 6 {
@@ -63,7 +63,7 @@ func TestInvitationWorksOnce(t *testing.T) {
 			case 204:
 				good.Add(1)
 				if code, _ := v.answer("GET", "/api/admin/browse", ""); code != 200 {
-					t.Errorf("Nach der Einladung: %d", code)
+					t.Errorf("after the invitation: %d", code)
 				}
 			case 403:
 			default:
@@ -73,11 +73,11 @@ func TestInvitationWorksOnce(t *testing.T) {
 	}
 	wg.Wait()
 	if good.Load() != 1 {
-		t.Fatalf("Die Einladung ging %d Mal", good.Load())
+		t.Fatalf("the invitation worked %d times", good.Load())
 	}
 	r.visitor().want(403, "POST", "/api/admin/invite", obj{"code": link.code()}, nil)
 	admin.want(409, "POST", "/api/admin/users", obj{"name": "anna", "role": "member", "quota": 1000}, nil)
-	for _, name := range []string{"", "a", "parcelyard", "Admin", "zwei wörter", "../x", strings.Repeat("x", 33)} {
+	for _, name := range []string{"", "a", "parcelyard", "Admin", "two wörds", "../x", strings.Repeat("x", 33)} {
 		admin.want(400, "POST", "/api/admin/users", obj{"name": name, "role": "member", "quota": 1000}, nil)
 	}
 	for _, in := range []obj{{"name": "xx", "role": "admin", "quota": 1}, {"name": "xx", "role": "member", "quota": 0}, {"name": "xx", "role": "member"}, {"name": "xx", "quota": 5}} {
@@ -105,12 +105,12 @@ func TestInvitationEnds(t *testing.T) {
 		}
 	}
 	admin.want(200, "POST", "/api/admin/users/"+u.ID+"/invite", obj{}, &second)
-	refused("Durch eine neue ersetzt", first)
+	refused("replaced by a new one", first)
 	admin.want(204, "DELETE", "/api/admin/users/"+u.ID+"/invite", nil, nil)
-	refused("Zurückgezogen", second)
+	refused("withdrawn", second)
 	admin.want(200, "POST", "/api/admin/users/"+u.ID+"/invite", obj{}, &second)
 	admin.want(204, "PATCH", "/api/admin/users/"+u.ID, obj{"locked": true}, nil)
-	refused("Gesperrt", second)
+	refused("locked", second)
 	admin.want(204, "PATCH", "/api/admin/users/"+u.ID, obj{"locked": false}, nil)
 	r.visitor().want(204, "POST", "/api/admin/invite/accept", obj{"code": second.code(), "password": testPassword}, nil)
 
@@ -122,10 +122,10 @@ func TestInvitationEnds(t *testing.T) {
 	key := softKeyOf(t, r, u)
 	admin.want(200, "POST", "/api/admin/users/"+u.ID+"/invite", obj{}, &second)
 	old.want(200, "GET", "/api/admin/browse", nil, nil) // nothing happens until it is used
-	r.visitor().want(204, "POST", "/api/admin/invite/accept", obj{"code": second.code(), "password": "das ganz neue Passwort"}, nil)
+	r.visitor().want(204, "POST", "/api/admin/invite/accept", obj{"code": second.code(), "password": "the brand new password"}, nil)
 	old.want(401, "GET", "/api/admin/browse", nil, nil)
 	if code, _ := r.visitor().signIn("anna", testPassword); code != 403 {
-		t.Errorf("Altes Passwort: %d", code)
+		t.Errorf("old password: %d", code)
 	}
 	v := r.visitor()
 	var b begun
@@ -144,24 +144,24 @@ func TestSignInTellsNothing(t *testing.T) {
 	admin.want(204, "PATCH", "/api/admin/users/"+ben.ID, obj{"locked": true}, nil)
 	admin.want(200, "POST", "/api/admin/users", obj{"name": "carl", "role": "member", "quota": 1000}, nil)
 	var first []string
-	for i, x := range [][2]string{{"gibtesnicht", testPassword}, {"anna", "falsch"}, {"ben", passwordOf("ben")}, {"carl", ""}, {"carl", testPassword}} {
+	for i, x := range [][2]string{{"missing", testPassword}, {"anna", "wrong"}, {"ben", passwordOf("ben")}, {"carl", ""}, {"carl", testPassword}} {
 		v := r.from(100 + i)
 		var got []string
 		for range 9 {
 			code, raw := v.signIn(x[0], x[1])
 			if code == 429 {
-				raw = "gebremst"
+				raw = "throttled"
 			}
 			got = append(got, raw)
 			if len(v.client.Jar.Cookies(must(url.Parse("https://localhost")))) != 0 {
-				t.Errorf("%s bekommt ein Cookie", x[0])
+				t.Errorf("%s gets a cookie", x[0])
 			}
 		}
-		if n := slices.Index(got, "gebremst"); n < 5 { // the waits double, so it may let one more pass on a slow machine
-			t.Errorf("%s: gebremst ab %d: %v", x[0], n, got)
+		if n := slices.Index(got, "throttled"); n < 5 { // the waits double, so it may let one more pass on a slow machine
+			t.Errorf("%s: throttled from %d: %v", x[0], n, got)
 		}
 		if first = append(first, got[0]); got[0] != first[0] {
-			t.Errorf("%s antwortet anders: %s statt %s", x[0], got[0], first[0])
+			t.Errorf("%s answers differently: %s instead of %s", x[0], got[0], first[0])
 		}
 	}
 	// The same work as well. The median of a few, on a machine that may be busy, so only a large gap counts.
@@ -169,21 +169,21 @@ func TestSignInTellsNothing(t *testing.T) {
 		var all []time.Duration
 		for i := range 7 {
 			v, at := r.from(200+i+len(name)*10), time.Now()
-			v.signIn(name, "falsch")
+			v.signIn(name, "wrong")
 			all = append(all, time.Since(at))
 		}
 		slices.Sort(all)
 		return all[len(all)/2]
 	}
-	known, unknown := took("anna"), took("niemandem")
+	known, unknown := took("anna"), took("nobodyish")
 	if ratio := float64(known) / float64(unknown); ratio < 0.4 || ratio > 2.5 {
-		t.Errorf("Bekannter Name %v, unbekannter %v", known, unknown)
+		t.Errorf("known name %v, unknown %v", known, unknown)
 	}
 	if code, _ := r.from(300).signIn(" ANNA ", passwordOf("anna")); code != 204 {
-		t.Errorf("Richtiges Passwort: %d", code)
+		t.Errorf("right password: %d", code)
 	}
 	if u, _ := r.store.User(context.Background(), anna.ID); u.LastLogin != time.Now().Format(time.DateOnly) {
-		t.Errorf("Letzte Anmeldung: %q", u.LastLogin)
+		t.Errorf("last sign-in: %q", u.LastLogin)
 	}
 }
 
@@ -202,32 +202,32 @@ func TestGuessingMembersDoesNotTouchTheAdmin(t *testing.T) {
 	anna, _ := r.member(admin, "anna", "member", 1000)
 	for i := range 60 {
 		r.srv.userAll.Take("x")
-		if code, _ := r.from(i).signIn("anna", "falsch"); code == 429 {
+		if code, _ := r.from(i).signIn("anna", "wrong"); code == 429 {
 			break
 		} else if i == 59 {
-			t.Fatal("Raten von vielen Adressen wird nicht gebremst")
+			t.Fatal("guessing from many addresses is not throttled")
 		}
 	}
 	// The owner comes in from an address nobody knows, with and without a name.
 	for i, name := range []string{"", "parcelyard"} {
 		if code, raw := r.from(1000+i).signIn(name, testPassword); code != 204 {
-			t.Errorf("Der Admin als %q: %d %s", name, code, raw)
+			t.Errorf("the admin as %q: %d %s", name, code, raw)
 		}
 	}
 	// So does the member on a device that has been in before.
 	if code, raw := anna.signIn("anna", passwordOf("anna")); code != 204 {
-		t.Errorf("Das bekannte Gerät: %d %s", code, raw)
+		t.Errorf("the known device: %d %s", code, raw)
 	}
 	// While strangers check passwords, there is room left. Those that do not fit are told to come back.
 	for range cap(r.srv.queue) {
 		r.srv.queue <- struct{}{}
 	}
 	r.srv.turn <- struct{}{}
-	if code, _ := r.from(2000).signIn("niemand", "falsch"); code != 503 {
-		t.Errorf("Volle Schlange: %d", code)
+	if code, _ := r.from(2000).signIn("nobody", "wrong"); code != 503 {
+		t.Errorf("full queue: %d", code)
 	}
 	if code, _ := r.from(2001).signIn("", testPassword); code != 204 {
-		t.Errorf("Der Admin bei voller Schlange: %d", code)
+		t.Errorf("the admin with a full queue: %d", code)
 	}
 }
 
@@ -247,7 +247,7 @@ func TestMembersDeviceIsNoKeyToTheAdmin(t *testing.T) {
 	}
 	req = req.WithContext(Through(TunnelDoor)(req.Context(), nil))
 	if r.srv.device(req) != "" || r.srv.userDevice(req, b.ID) != "" || r.srv.userDevice(req, a.ID) == "" {
-		t.Fatal("Das Gerät von anna gilt für andere, oder nicht für sie")
+		t.Fatal("the device of anna counts for others, or not for her")
 	}
 }
 
@@ -277,7 +277,7 @@ func TestMemberSignsInWithPasskey(t *testing.T) {
 	v.want(403, "GET", "/api/admin/users", nil, nil)
 	admin.want(204, "PATCH", "/api/admin/users/"+u.ID, obj{"locked": true}, nil)
 	if _, code := enter(); code != 403 {
-		t.Errorf("Gesperrt, mit Passkey: %d", code)
+		t.Errorf("locked, with passkey: %d", code)
 	}
 }
 
@@ -289,7 +289,7 @@ func TestRoleHoldsAtOnce(t *testing.T) {
 	r := newRig(t, nil)
 	admin := r.admin()
 	anna, u := r.member(admin, "anna", "member", 1<<20)
-	file := anna.put("", "a.txt", []byte("Inhalt"), false)
+	file := anna.put("", "a.txt", []byte("content"), false)
 	key := r.visitor()
 	var made struct{ Secret string }
 	anna.want(200, "POST", "/api/admin/keys", obj{"name": "x", "scope": "full"}, &made)
@@ -298,8 +298,8 @@ func TestRoleHoldsAtOnce(t *testing.T) {
 		t.Helper()
 		for _, v := range []*visitor{anna, key} {
 			v.want(200, "GET", "/api/admin/files/"+file, nil, nil)
-			if _, raw := v.get("/api/admin/files/"+file+"/download", nil); string(raw) != "Inhalt" {
-				t.Errorf("Laden: %s", raw)
+			if _, raw := v.get("/api/admin/files/"+file+"/download", nil); string(raw) != "content" {
+				t.Errorf("download: %s", raw)
 			}
 			v.want(change, "PATCH", "/api/admin/files/"+file, obj{"name": "b.txt"}, nil)
 			v.want(403, "GET", "/api/admin/storage", nil, nil)
@@ -322,7 +322,7 @@ func (r *rig) used(admin *visitor, name string) int64 {
 			return u.Used
 		}
 	}
-	r.t.Fatal("kein Account " + name)
+	r.t.Fatal("no account " + name)
 	return 0
 }
 
@@ -335,14 +335,14 @@ func TestQuota(t *testing.T) {
 	start := func(want int, size int) string {
 		t.Helper()
 		var up store.Upload
-		anna.want(want, "POST", "/api/admin/uploads", obj{"name": "neu.bin", "size": size}, &up)
+		anna.want(want, "POST", "/api/admin/uploads", obj{"name": "new.bin", "size": size}, &up)
 		return up.ID
 	}
 	first := anna.put("", "a.bin", data, false)
 	start(507, 701)
 	anna.put("", "a.bin", data, true) // the earlier content still counts
 	if n := r.used(admin, "anna"); n != 600 {
-		t.Fatalf("Belegt: %d", n)
+		t.Fatalf("used: %d", n)
 	}
 	start(507, 401)
 	open := start(200, 400) // an open upload counts with its full size
@@ -352,12 +352,12 @@ func TestQuota(t *testing.T) {
 	anna.want(200, "GET", "/api/admin/browse", nil, &l)
 	anna.want(204, "DELETE", "/api/admin/files/"+l.Files[0].ID, nil, nil)
 	if n := r.used(admin, "anna"); n != 600 { // the trash and what belongs to it
-		t.Fatalf("Belegt mit Papierkorb: %d (%s)", n, first)
+		t.Fatalf("used with trash: %d (%s)", n, first)
 	}
 	start(507, 401)
 	anna.want(204, "DELETE", "/api/admin/trash", nil, nil)
 	if n := r.used(admin, "anna"); n != 0 {
-		t.Fatalf("Belegt danach: %d", n)
+		t.Fatalf("used afterwards: %d", n)
 	}
 
 	// Many at the same moment do not get past it together.
@@ -377,7 +377,7 @@ func TestQuota(t *testing.T) {
 	}
 	wg.Wait()
 	if good.Load() != 3 {
-		t.Fatalf("%d Uploads zu 300 Byte in 1000 Byte", good.Load())
+		t.Fatalf("%d uploads of 300 bytes in 1000 bytes", good.Load())
 	}
 	ids.Range(func(id, _ any) bool {
 		anna.want(204, "DELETE", "/api/admin/uploads/"+id.(string), nil, nil)
@@ -396,7 +396,7 @@ func TestQuota(t *testing.T) {
 	}
 
 	// The admin has no limit, and what members have is none of his business there.
-	admin.put("", "gross.bin", bytes.Repeat([]byte("y"), 5000), false)
+	admin.put("", "big.bin", bytes.Repeat([]byte("y"), 5000), false)
 	var system struct{ Files, Used, Free, Quota int64 }
 	if anna.want(200, "GET", "/api/admin/system", nil, &system); system.Files != 1 || system.Used != 300 || system.Free != 0 || system.Quota != 300 {
 		t.Errorf("%+v", system)
@@ -410,9 +410,9 @@ func TestQuotaHoldsForRequests(t *testing.T) {
 	admin := r.admin()
 	anna, _ := r.member(admin, "anna", "member", 1000)
 	var f store.Folder
-	anna.want(200, "POST", "/api/admin/folders", obj{"name": "Eingang"}, &f)
+	anna.want(200, "POST", "/api/admin/folders", obj{"name": "Inbox"}, &f)
 	var sh testShare
-	anna.want(200, "POST", "/api/admin/shares", obj{"name": "Bitte", "kind": "request", "folder": f.ID}, &sh)
+	anna.want(200, "POST", "/api/admin/shares", obj{"name": "Please", "kind": "request", "folder": f.ID}, &sh)
 	begin := func(size int) (int, string) {
 		return r.visitor().answer("POST", "/api/share/"+sh.Slug+"/uploads", string(must(jsonOf(obj{"name": "x.bin", "size": size}))))
 	}
@@ -424,21 +424,21 @@ func TestQuotaHoldsForRequests(t *testing.T) {
 		t.Fatalf("%d %s", code, raw)
 	}
 	if code, _ := begin(200); code != 409 {
-		t.Fatalf("Zu viel: %d", code)
+		t.Fatalf("too much: %d", code)
 	}
-	anna.want(507, "POST", "/api/admin/uploads", obj{"name": "eigen.bin", "size": 200}, nil)
+	anna.want(507, "POST", "/api/admin/uploads", obj{"name": "own.bin", "size": 200}, nil)
 	// It never came. After a while it makes way, for the owner and for others.
 	id := raw[7:33]
 	if err := r.store.TouchUpload(context.Background(), id, time.Now().Add(-guestIdle-time.Minute).Unix()); err != nil {
 		t.Fatal(err)
 	}
-	anna.want(507, "POST", "/api/admin/uploads", obj{"name": "eigen.bin", "size": 1001}, nil)
+	anna.want(507, "POST", "/api/admin/uploads", obj{"name": "own.bin", "size": 1001}, nil)
 	if _, err := r.store.Upload(context.Background(), id); err != nil {
-		t.Fatal("Verworfen, obwohl es nichts genützt hat")
+		t.Fatal("dropped although it did not help")
 	}
-	anna.want(200, "POST", "/api/admin/uploads", obj{"name": "eigen.bin", "size": 200}, nil)
+	anna.want(200, "POST", "/api/admin/uploads", obj{"name": "own.bin", "size": 200}, nil)
 	if _, err := r.store.Upload(context.Background(), id); err == nil {
-		t.Fatal("Der liegen gebliebene Upload ist noch da")
+		t.Fatal("the abandoned upload is still there")
 	}
 }
 
@@ -448,14 +448,14 @@ func TestLockedAccount(t *testing.T) {
 	r := newRig(t, nil)
 	admin := r.admin()
 	anna, u := r.member(admin, "anna", "member", 1<<30)
-	file := anna.put("", "gross.bin", noise(30<<20), false)
-	open, closed := anna.share("offen", nil, file), anna.share("zu", obj{"locked": true}, file)
-	anna.want(200, "POST", "/api/admin/shares/"+open.ID+"/links", obj{"name": "zwei"}, nil)
+	file := anna.put("", "big.bin", noise(30<<20), false)
+	open, closed := anna.share("open", nil, file), anna.share("shut", obj{"locked": true}, file)
+	anna.want(200, "POST", "/api/admin/shares/"+open.ID+"/links", obj{"name": "two"}, nil)
 	status := func(want int, slugs ...string) {
 		t.Helper()
 		for _, s := range slugs {
 			if res, _ := r.visitor().get("/api/share/"+s, nil); res.StatusCode != want {
-				t.Errorf("Freigabe: %d statt %d", res.StatusCode, want)
+				t.Errorf("share: %d instead of %d", res.StatusCode, want)
 			}
 		}
 	}
@@ -465,7 +465,7 @@ func TestLockedAccount(t *testing.T) {
 	defer res.Body.Close()
 	admin.want(204, "PATCH", "/api/admin/users/"+u.ID, obj{"locked": true}, nil)
 	if n, err := io.Copy(io.Discard, res.Body); err == nil {
-		t.Errorf("Der laufende Download ging weiter, %d Byte", n)
+		t.Errorf("the running download went on, %d bytes", n)
 	}
 	anna.want(401, "GET", "/api/admin/browse", nil, nil)
 	status(200, links...)
@@ -473,7 +473,7 @@ func TestLockedAccount(t *testing.T) {
 	status(403, append(links, closed.Slug)...)
 	offers, err := r.store.Offers(context.Background()) // what decides about copies in R2
 	if err != nil || len(offers) != 3 || slices.ContainsFunc(offers, func(o store.Offer) bool { return !o.Locked }) {
-		t.Errorf("R2 dürfte noch ausliefern: %+v %v", offers, err)
+		t.Errorf("R2 could still deliver: %+v %v", offers, err)
 	}
 	admin.want(204, "PATCH", "/api/admin/users/"+u.ID, obj{"locked": false}, nil)
 	anna.want(401, "GET", "/api/admin/browse", nil, nil) // the old session does not come back
@@ -481,7 +481,7 @@ func TestLockedAccount(t *testing.T) {
 		t.Fatal(code)
 	}
 	// The member cannot open them, and changing something does not turn the lock into one of his own.
-	anna.want(200, "PATCH", "/api/admin/shares/"+open.ID, obj{"locked": false, "description": "neu"}, nil)
+	anna.want(200, "PATCH", "/api/admin/shares/"+open.ID, obj{"locked": false, "description": "new"}, nil)
 	status(403, links...)
 	admin.want(204, "PATCH", "/api/admin/users/"+u.ID, obj{"sharesLocked": false}, nil)
 	status(200, links...)
@@ -499,9 +499,9 @@ func TestDeletedAccount(t *testing.T) {
 			a, b := r.world(anna, "anna"), r.world(ben, "ben")
 			before := r.seen(ben, b)
 			var tag store.Tag // one with the same name as the admin has
-			anna.want(200, "POST", "/api/admin/tags", obj{"name": "Gleich"}, &tag)
+			anna.want(200, "POST", "/api/admin/tags", obj{"name": "Same"}, &tag)
 			anna.want(204, "POST", "/api/admin/files/tags", obj{"files": []string{a.file}, "add": []string{tag.ID}}, nil)
-			admin.want(200, "POST", "/api/admin/tags", obj{"name": "gleich"}, nil)
+			admin.want(200, "POST", "/api/admin/tags", obj{"name": "same"}, nil)
 			admin.want(200, "POST", "/api/admin/folders", obj{"name": "Account anna"}, nil)
 			key := r.visitor()
 			key.key = a.secret
@@ -512,18 +512,18 @@ func TestDeletedAccount(t *testing.T) {
 				v.want(401, "GET", "/api/admin/browse", nil, nil)
 			}
 			if code, _ := r.visitor().signIn("anna", passwordOf("anna")); code != 403 {
-				t.Errorf("Anmeldung: %d", code)
+				t.Errorf("sign-in: %d", code)
 			}
 			for _, slug := range []string{a.slug, a.slug2} {
 				if res, _ := r.visitor().get("/api/share/"+slug, nil); res.StatusCode != 404 {
-					t.Errorf("Der Link geht noch: %d", res.StatusCode)
+					t.Errorf("the link still works: %d", res.StatusCode)
 				}
 			}
 			var bin struct{ Files []store.Trashed }
 			admin.want(200, "GET", "/api/admin/trash", nil, &bin)
 			want := map[string]int{"keep": 1, "trash": 2}[files] // what was in the trash before, and the file
 			if len(bin.Files) != want {
-				t.Fatalf("Papierkorb: %+v", bin.Files)
+				t.Fatalf("trash: %+v", bin.Files)
 			}
 			for _, f := range bin.Files {
 				if f.Path[0] != "Account anna (2)" {
@@ -533,7 +533,7 @@ func TestDeletedAccount(t *testing.T) {
 			}
 			_, raw := admin.get("/api/admin/files/"+a.file+"/download", nil)
 			if sum(raw) != a.sha {
-				t.Errorf("Die Datei: %s", raw)
+				t.Errorf("the file: %s", raw)
 			}
 			var found struct {
 				Files []struct {
@@ -541,7 +541,7 @@ func TestDeletedAccount(t *testing.T) {
 					Path []store.Step
 				}
 			}
-			if admin.want(200, "GET", "/api/admin/search?q=Datei+von+anna", nil, &found); len(found.Files) != 1 || len(found.Files[0].Tags) != 2 || found.Files[0].Path[0].Name != "Account anna (2)" {
+			if admin.want(200, "GET", "/api/admin/search?q=file+of+anna", nil, &found); len(found.Files) != 1 || len(found.Files[0].Tags) != 2 || found.Files[0].Path[0].Name != "Account anna (2)" {
 				t.Errorf("%+v", found)
 			}
 			var tags []store.Tag
@@ -550,13 +550,13 @@ func TestDeletedAccount(t *testing.T) {
 			}
 			var shares []testShare
 			if admin.want(200, "GET", "/api/admin/shares", nil, &shares); len(shares) != 0 {
-				t.Errorf("Freigaben beim Admin: %+v", shares)
+				t.Errorf("shares with the admin: %+v", shares)
 			}
 			if left, _ := os.ReadDir(filepath.Join(r.cfg.DataDir, "covers")); len(left) != 1 {
-				t.Errorf("%d Titelbilder", len(left))
+				t.Errorf("%d covers", len(left))
 			}
 			if now := r.seen(ben, b); now != before {
-				t.Error("Bei ben ist etwas anders")
+				t.Error("something differs for ben")
 			}
 		})
 	}
@@ -568,8 +568,8 @@ func TestTransfersHideNames(t *testing.T) {
 	r := newRig(t, nil)
 	admin := r.admin()
 	anna, _ := r.member(admin, "anna", "member", 1<<30)
-	file := anna.put("", "geheim.bin", noise(30<<20), false)
-	sh := anna.share("Geheime Freigabe", nil, file)
+	file := anna.put("", "topsecret.bin", noise(30<<20), false)
+	sh := anna.share("Topsecret share", nil, file)
 	for _, v := range []func() *http.Response{
 		func() *http.Response { return anna.request("GET", "/api/admin/files/"+file+"/download", nil, nil) },
 		func() *http.Response { return r.visitor().request("GET", sh.link(0), nil, nil) },
@@ -578,32 +578,32 @@ func TestTransfersHideNames(t *testing.T) {
 		defer res.Body.Close()
 	}
 	var up store.Upload
-	anna.want(200, "POST", "/api/admin/uploads", obj{"name": "geheimer Upload", "size": 5}, &up)
+	anna.want(200, "POST", "/api/admin/uploads", obj{"name": "topsecret upload", "size": 5}, &up)
 	anna.putPart(up.ID, 0, []byte("12345"), "")
 	_, raw := admin.get("/api/admin/transfers", nil)
-	if strings.Contains(strings.ToLower(string(raw)), "geheim") || strings.Count(string(raw), `"account":"anna"`) != 3 {
+	if strings.Contains(strings.ToLower(string(raw)), "topsecret") || strings.Count(string(raw), `"account":"anna"`) != 3 {
 		t.Fatalf("%s", raw)
 	}
 	_, raw = admin.get("/api/admin/storage", nil)
-	if strings.Contains(string(raw), "geheim") {
-		t.Errorf("Speicherseite: %s", raw)
+	if strings.Contains(string(raw), "topsecret") {
+		t.Errorf("storage page: %s", raw)
 	}
 }
 
-// TestTreesKnowAccounts: export has every area in a folder of its own, einlesen can bring files into one.
+// TestTreesKnowAccounts: export has every area in a folder of its own, import can bring files into one.
 func TestTreesKnowAccounts(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	admin := r.admin()
-	reader, _ := r.member(admin, "leser", "reader", 1<<20)
-	admin.want(200, "POST", "/api/admin/folders", obj{"name": "Account leser"}, nil)
+	reader, _ := r.member(admin, "reader", "reader", 1<<20)
+	admin.want(200, "POST", "/api/admin/folders", obj{"name": "Account reader"}, nil)
 	source := t.TempDir()
-	os.MkdirAll(filepath.Join(source, "Bilder"), 0o700)
-	os.WriteFile(filepath.Join(source, "Bilder", "a.txt"), []byte("hallo"), 0o600)
-	if _, err := Import(context.Background(), r.cfg, r.store, source, "niemand", nil, "", nil); err == nil {
-		t.Error("Ein Konto, das es nicht gibt")
+	os.MkdirAll(filepath.Join(source, "Pictures"), 0o700)
+	os.WriteFile(filepath.Join(source, "Pictures", "a.txt"), []byte("hello"), 0o600)
+	if _, err := Import(context.Background(), r.cfg, r.store, source, "nobody", nil, "", nil); err == nil {
+		t.Error("an account that does not exist")
 	}
-	if rep, err := Import(context.Background(), r.cfg, r.store, source, "leser", []string{"Alt"}, "", nil); err != nil || rep.Files != 1 {
+	if rep, err := Import(context.Background(), r.cfg, r.store, source, "reader", []string{"Old"}, "", nil); err != nil || rep.Files != 1 {
 		t.Fatalf("%+v %v", rep, err)
 	}
 	var hits struct {
@@ -611,17 +611,17 @@ func TestTreesKnowAccounts(t *testing.T) {
 	}
 	for v, want := range map[*visitor]int{reader: 1, admin: 0} {
 		if v.want(200, "GET", "/api/admin/search?q=a.txt", nil, &hits); len(hits.Files) != want {
-			t.Errorf("%d Treffer statt %d", len(hits.Files), want)
+			t.Errorf("%d hits instead of %d", len(hits.Files), want)
 		}
 	}
-	if n := r.used(admin, "leser"); n != 5 {
-		t.Errorf("Belegt: %d", n)
+	if n := r.used(admin, "reader"); n != 5 {
+		t.Errorf("used: %d", n)
 	}
 	target := t.TempDir()
 	if rep, err := Export(context.Background(), r.cfg, r.store, target, false, nil); err != nil || len(rep.Problems) != 0 {
 		t.Fatalf("%+v %v", rep, err)
 	}
-	if raw, err := os.ReadFile(filepath.Join(target, "Account leser (2)", "Alt", "Bilder", "a.txt")); string(raw) != "hallo" {
+	if raw, err := os.ReadFile(filepath.Join(target, "Account reader (2)", "Old", "Pictures", "a.txt")); string(raw) != "hello" {
 		t.Errorf("%s %v", raw, err)
 	}
 }

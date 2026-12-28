@@ -8,11 +8,11 @@ const up = { by: 'name', desc: false } as const;
 
 describe('filters', () => {
   it('turn the address into a question for the server', () => {
-    const q = new URLSearchParams(toQuery({ ...NO_FILTERS, q: ' a&b=100% ', kind: 'image', size: '1-100', tag: 't', within: '1' }, 'ordner', { by: 'size', desc: true }));
-    expect(Object.fromEntries(q)).toEqual({ q: 'a&b=100%', kind: 'image', min: '1000000', max: '100000000', tag: 't', folder: 'ordner', sort: 'size', desc: '1' });
+    const q = new URLSearchParams(toQuery({ ...NO_FILTERS, q: ' a&b=100% ', kind: 'image', size: '1-100', tag: 't', within: '1' }, 'folder', { by: 'size', desc: true }));
+    expect(Object.fromEntries(q)).toEqual({ q: 'a&b=100%', kind: 'image', min: '1000000', max: '100000000', tag: 't', folder: 'folder', sort: 'size', desc: '1' });
   });
   it('ignore nonsense in the address', () => {
-    const q = new URLSearchParams(toQuery({ ...NO_FILTERS, size: 'abc', from: 'gestern', until: '1' }, undefined, up));
+    const q = new URLSearchParams(toQuery({ ...NO_FILTERS, size: 'abc', from: 'yesterday', until: '1' }, undefined, up));
     expect(Object.fromEntries(q)).toEqual({ sort: 'name' });
   });
   it('last until the end of the chosen day', () => {
@@ -27,10 +27,10 @@ describe('filters', () => {
 
 describe('sorted', () => {
   const f = (name: string, size: number, createdAt = 0) => ({ name, size, createdAt });
-  const names = (by: 'name' | 'size' | 'date', desc: boolean) => sorted([f('Blatt 10', 1, 3), f('blatt 2', 1, 1), f('Äpfel', 9, 2)], { by, desc }, (x) => x.size).map((x) => x.name);
-  it('counts like people', () => expect(names('name', false)).toEqual(['Äpfel', 'blatt 2', 'Blatt 10']));
-  it('goes by size and then by name', () => expect(names('size', false)).toEqual(['blatt 2', 'Blatt 10', 'Äpfel']));
-  it('goes backwards', () => expect(names('date', true)).toEqual(['Blatt 10', 'Äpfel', 'blatt 2']));
+  const names = (by: 'name' | 'size' | 'date', desc: boolean) => sorted([f('Page 10', 1, 3), f('page 2', 1, 1), f('Äpfel', 9, 2)], { by, desc }, (x) => x.size).map((x) => x.name);
+  it('counts like people', () => expect(names('name', false)).toEqual(['Äpfel', 'page 2', 'Page 10']));
+  it('goes by size and then by name', () => expect(names('size', false)).toEqual(['page 2', 'Page 10', 'Äpfel']));
+  it('goes backwards', () => expect(names('date', true)).toEqual(['Page 10', 'Äpfel', 'page 2']));
 });
 
 describe('visible', () => {
@@ -63,7 +63,7 @@ describe('Selection', () => {
   });
   it('begins anew if the first one has gone', () => {
     const s = new Selection(ids);
-    s.toggle('weg');
+    s.toggle('gone');
     s.toggle('c', true);
     s.keep();
     expect(s.list()).toEqual(['c']);

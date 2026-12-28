@@ -19,13 +19,14 @@ import (
 
 const (
 	lookEvery  = time.Hour
+	installFor = 15 * time.Minute
 	quietFor   = 24 * time.Hour // after that an automatic update no longer waits for a moment without transfers
 )
 
 type updates struct {
 	source update.Source
 	ctx    context.Context // ends when the server stops
-	own    string // the version that is running
+	own    string          // the version that is running
 
 	mu      sync.Mutex
 	release *update.Release // newer than ours
@@ -183,7 +184,9 @@ func (s *Server) watchUpdates(ctx context.Context) {
 			}
 		}
 		if mode == settings.UpdatesAuto && s.ripe() && (s.quiet() || time.Since(u.foundAt()) > quietFor) {
-			s.install(ctx)
+			limited, cancel := context.WithTimeout(ctx, installFor)
+			s.install(limited)
+			cancel()
 		}
 	}
 }
@@ -232,7 +235,7 @@ func (s *Server) postUpdateInstall(w http.ResponseWriter, r *http.Request) error
 	}
 	// It goes on when the page is closed.
 	s.work.Go(func() {
-		ctx, cancel := context.WithTimeout(s.updates.ctx, 15*time.Minute)
+		ctx, cancel := context.WithTimeout(s.updates.ctx, installFor)
 		defer cancel()
 		s.install(ctx)
 	})

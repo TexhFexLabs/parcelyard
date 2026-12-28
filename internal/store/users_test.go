@@ -65,21 +65,21 @@ func TestAccountsChangeNothingForTheAdmin(t *testing.T) {
 	all := tables(t, path)
 	before := rows(t, path, all)
 	st := must(Open(path))(t)
-	if u := must(st.SessionUser(ctx, "sitzung"))(t); !u.IsAdmin() {
-		t.Errorf("Die Sitzung gehört %+v", u)
+	if u := must(st.SessionUser(ctx, "session"))(t); !u.IsAdmin() {
+		t.Errorf("the session belongs to %+v", u)
 	}
-	if hash := must(st.Setting(ctx, "password"))(t); hash != "geheim" {
-		t.Error("Das Passwort ist weg")
+	if hash := must(st.Setting(ctx, "password"))(t); hash != "secret" {
+		t.Error("the password is gone")
 	}
 	st.Close()
 	if after := rows(t, path, all); after != before {
-		t.Errorf("Vorhandenes hat sich geändert:\n%s\n%s", before, after)
+		t.Errorf("existing data has changed:\n%s\n%s", before, after)
 	}
 	st = must(Open(path))(t)
 	defer st.Close()
-	k := must(st.CheckAPIKey(ctx, "schluessel"))(t)
+	k := must(st.CheckAPIKey(ctx, "api-key"))(t)
 	if !k.User.IsAdmin() {
-		t.Errorf("Der Schlüssel gehört %+v", k.User)
+		t.Errorf("the key belongs to %+v", k.User)
 	}
 	if l := must(st.Folders(ctx, ""))(t); len(l) != 1 || len(must(st.Shares(ctx, ""))(t)) != 2 {
 		t.Errorf("%+v", l)
@@ -96,22 +96,22 @@ func TestNothingIsLeftToTheAdmin(t *testing.T) {
 	}
 	must(st.CreateShare(ctx, id, "s"))(t)
 	if _, err := st.db.Exec("DELETE FROM users WHERE id = ?", id); err == nil {
-		t.Fatal("Das Konto ging, die Freigabe blieb")
+		t.Fatal("the account went, the share stayed")
 	}
 	if _, err := st.DeleteUser(ctx, id, false); err != nil {
 		t.Fatal(err)
 	}
 	// A request that was already on its way comes too late.
-	if _, err := st.CreateShare(ctx, id, "zu spät"); !errors.Is(err, ErrNotFound) {
-		t.Errorf("Freigabe für ein gelöschtes Konto: %v", err)
+	if _, err := st.CreateShare(ctx, id, "too late"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("share for a deleted account: %v", err)
 	}
-	if _, err := st.CreateTag(ctx, id, "zu spät", "red"); !errors.Is(err, ErrNotFound) {
-		t.Errorf("Schlagwort für ein gelöschtes Konto: %v", err)
+	if _, err := st.CreateTag(ctx, id, "too late", "red"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("tag for a deleted account: %v", err)
 	}
-	if _, _, err := st.CreateAPIKey(ctx, id, "zu spät", "full"); !errors.Is(err, ErrNotFound) {
-		t.Errorf("Schlüssel für ein gelöschtes Konto: %v", err)
+	if _, _, err := st.CreateAPIKey(ctx, id, "too late", "full"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("key for a deleted account: %v", err)
 	}
 	if n := len(must(st.Shares(ctx, ""))(t)) + len(must(st.Tags(ctx, ""))(t)) + len(must(st.APIKeys(ctx, ""))(t)); n != 0 {
-		t.Errorf("%d Dinge beim Admin", n)
+		t.Errorf("%d things with the admin", n)
 	}
 }

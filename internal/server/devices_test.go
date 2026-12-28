@@ -26,10 +26,10 @@ func TestADeviceFetchesItsCertificate(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, behind(proxied(settings.Devices, settings.Private))) // also then a new device has to get in
 	home := r.home()
-	home.want(403, "POST", "/api/admin/devices", map[string]any{"name": "Handy", "kind": "iphone", "password": "falsch"}, nil)
-	home.want(400, "POST", "/api/admin/devices", map[string]any{"name": "Handy", "kind": "toaster", "password": testPassword}, nil)
+	home.want(403, "POST", "/api/admin/devices", map[string]any{"name": "Phone", "kind": "iphone", "password": "wrong"}, nil)
+	home.want(400, "POST", "/api/admin/devices", map[string]any{"name": "Phone", "kind": "toaster", "password": testPassword}, nil)
 	var h handed
-	home.want(200, "POST", "/api/admin/devices", map[string]any{"name": "Mein Händy", "kind": "iphone", "password": testPassword}, &h)
+	home.want(200, "POST", "/api/admin/devices", map[string]any{"name": "My Phöne", "kind": "iphone", "password": testPassword}, &h)
 	path, found := strings.CutPrefix(h.URL, "https://"+shareName+"/device/")
 	if !found || len(h.Password) != 10 || strings.Contains(h.Password, "-") {
 		t.Fatalf("%+v", h)
@@ -40,13 +40,13 @@ func TestADeviceFetchesItsCertificate(t *testing.T) {
 	api := "/api/device/" + path
 	var view struct{ Name, Kind string }
 	phone.want(200, "GET", api, nil, &view)
-	if view.Name != "Mein Händy" || view.Kind != "iphone" {
+	if view.Name != "My Phöne" || view.Kind != "iphone" {
 		t.Errorf("%+v", view)
 	}
 	if res, body := phone.get(api, nil); res.StatusCode != 200 || strings.Contains(string(body), h.Password) {
 		t.Error("The password must not be there before it was given")
 	}
-	phone.want(403, "POST", api, map[string]any{"password": "falsch"}, nil)
+	phone.want(403, "POST", api, map[string]any{"password": "wrong"}, nil)
 	var open struct{ Ticket, Password, Test string }
 	phone.want(200, "POST", api, map[string]any{"password": strings.ToUpper(h.Password[:5]) + " " + h.Password[5:]}, &open)
 	if open.Test != "https://"+adminName+"/admin" {
@@ -58,7 +58,7 @@ func TestADeviceFetchesItsCertificate(t *testing.T) {
 		t.Fatal(res.StatusCode)
 	}
 	key, cert, err := pkcs12.Decode(p12, h.Password)
-	if err != nil || key == nil || cert.Subject.CommonName != "parcelyard-mein-h-ndy" {
+	if err != nil || key == nil || cert.Subject.CommonName != "parcelyard-my-ph-ne" {
 		t.Fatalf("%v %v", cert, err)
 	}
 	ca, _ := pem.Decode([]byte(r.srv.settings.Get().CA.Cert))
@@ -107,9 +107,9 @@ func TestADeviceLinkEnds(t *testing.T) {
 	v.header.Set(proxyHeader, "secret")
 	api, h := add()
 	for range 4 {
-		v.want(403, "POST", api, map[string]any{"password": "falsch"}, nil)
+		v.want(403, "POST", api, map[string]any{"password": "wrong"}, nil)
 	}
-	v.want(404, "POST", api, map[string]any{"password": "falsch"}, nil)
+	v.want(404, "POST", api, map[string]any{"password": "wrong"}, nil)
 	v.want(404, "POST", api, map[string]any{"password": h.Password}, nil) // too late, however right
 
 	change := func(f func(*settings.Handover)) {

@@ -88,7 +88,7 @@ func full(t *testing.T) (*config.Config, *bucket, http.RoundTripper) {
 	ts := httptest.NewTLSServer(b)
 	t.Cleanup(ts.Close)
 	cfg := &config.Config{DataDir: t.TempDir(), Volumes: []config.Volume{{Name: "second", Dir: t.TempDir()}},
-		R2: config.R2{Endpoint: ts.URL, Bucket: "halde", KeyID: "kennung", Secret: "geheim"}}
+		R2: config.R2{Endpoint: ts.URL, Bucket: "bucket", KeyID: "key-id", Secret: "secret"}}
 	st, err := store.Open(filepath.Join(cfg.DataDir, wipe.Database))
 	if err != nil {
 		t.Fatal(err)

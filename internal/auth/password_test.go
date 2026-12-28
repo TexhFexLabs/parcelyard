@@ -8,7 +8,7 @@ import (
 
 // TestNobodyCostsTheSame: the stand-in for a missing account has to use the same work as a real hash.
 func TestNobodyCostsTheSame(t *testing.T) {
-	h, err := HashAdmin(context.Background(), "ein langes Testpasswort")
+	h, err := HashAdmin(context.Background(), "a long test password")
 	if err != nil {
 		t.Fatal(err)
 	}

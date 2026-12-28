@@ -40,14 +40,14 @@ func TestGivingFilesToOthers(t *testing.T) {
 	const room = 1 << 30
 	anna, annaIs := r.member(admin, "anna", "member", room)
 	ben, benIs := r.member(admin, "ben", "member", room)
-	reader, _ := r.member(admin, "leser", "reader", room)
+	reader, _ := r.member(admin, "reader", "reader", room)
 
-	top := anna.folder(nil, "Urlaub")
-	below := anna.folder(top, "Tag 1")
-	beside := anna.folder(nil, "Privat")
-	data := []byte("ein Bild von unterwegs")
-	inside, deep, secret := anna.uploadTo(top, "plan.txt", data), anna.uploadTo(below, "strand.txt", data), anna.uploadTo(beside, "tagebuch.txt", data)
-	loose := anna.upload("allein.txt", data)
+	top := anna.folder(nil, "Vacation")
+	below := anna.folder(top, "Day 1")
+	beside := anna.folder(nil, "Private")
+	data := []byte("a picture from the road")
+	inside, deep, secret := anna.uploadTo(top, "plan.txt", data), anna.uploadTo(below, "beach.txt", data), anna.uploadTo(beside, "diary.txt", data)
+	loose := anna.upload("alone.txt", data)
 
 	open := func(v *visitor, want int, files ...string) {
 		t.Helper()
@@ -72,12 +72,12 @@ func TestGivingFilesToOthers(t *testing.T) {
 
 	// Only one account.
 	anna.give(204, "folder", top, benIs.ID)
-	if got := ben.given(); got.names() != "anna:Urlaub" || !got.Others || got.Items[0].Items != 2 {
+	if got := ben.given(); got.names() != "anna:Vacation" || !got.Others || got.Items[0].Items != 2 {
 		t.Errorf("%+v", got)
 	}
 	open(ben, 200, inside, deep)
 	open(ben, 404, secret, loose)
-	if f := look(ben, 200, below); len(f.Path) != 2 || f.Path[0].Name != "Urlaub" || len(f.Files) != 1 || f.Files[0].URL != "/api/admin/given/files/"+deep+"/download" {
+	if f := look(ben, 200, below); len(f.Path) != 2 || f.Path[0].Name != "Vacation" || len(f.Files) != 1 || f.Files[0].URL != "/api/admin/given/files/"+deep+"/download" {
 		t.Errorf("%+v", f)
 	}
 	look(ben, 404, beside)
@@ -91,7 +91,7 @@ func TestGivingFilesToOthers(t *testing.T) {
 	}
 	// It may be looked at, nothing else.
 	for _, path := range []string{"/files/" + inside, "/folders/" + top} {
-		ben.want(404, "PATCH", "/api/admin"+path, obj{"name": "meins"}, nil)
+		ben.want(404, "PATCH", "/api/admin"+path, obj{"name": "mine"}, nil)
 		ben.want(404, "DELETE", "/api/admin"+path, nil, nil)
 		ben.want(404, "PUT", "/api/admin"+path+"/given", obj{"to": []string{"all"}}, nil)
 	}
@@ -99,11 +99,19 @@ func TestGivingFilesToOthers(t *testing.T) {
 	ben.want(404, "GET", "/api/admin/browse?folder="+top, nil, nil)
 	ben.want(404, "POST", "/api/admin/shares/quick", obj{"files": []string{inside}}, nil)
 
+	// New content for a file that is shared stays shared.
+	list := anna.uploadTo(beside, "list.txt", []byte("an old list"))
+	anna.give(204, "file", list, benIs.ID)
+	list = anna.put(beside, "list.txt", data, true)
+	open(ben, 200, list)
+	anna.give(204, "file", list)
+	open(ben, 404, list)
+
 	// Everybody, also those who only look, the admin, and whoever comes later.
 	anna.give(204, "file", loose, "all", benIs.ID)
-	later, _ := r.member(admin, "spaeter", "member", room)
+	later, _ := r.member(admin, "later", "member", room)
 	for _, v := range []*visitor{admin, ben, reader, later} {
-		if open(v, 200, loose); !strings.Contains(v.given().names(), "anna:allein.txt") {
+		if open(v, 200, loose); !strings.Contains(v.given().names(), "anna:alone.txt") {
 			t.Error(v.given().names())
 		}
 	}
@@ -117,17 +125,17 @@ func TestGivingFilesToOthers(t *testing.T) {
 	}
 
 	// The admin gives and gets as well.
-	own := admin.upload("satzung.txt", data)
+	own := admin.upload("bylaws.txt", data)
 	admin.give(204, "file", own, annaIs.ID)
 	anna.give(204, "file", secret, "admin")
 	open(anna, 200, own)
 	open(ben, 404, own)
 	open(admin, 200, secret)
-	if got := anna.given().names(); got != ":satzung.txt" {
+	if got := anna.given().names(); got != ":bylaws.txt" {
 		t.Error(got)
 	}
 
-	anna.give(400, "file", loose, "gibtesnicht")
+	anna.give(400, "file", loose, "missing")
 	anna.give(400, "file", loose, annaIs.ID)
 	reader.want(403, "GET", "/api/admin/people", nil, nil)
 	var people []person
@@ -149,7 +157,7 @@ func TestGivingFilesToOthers(t *testing.T) {
 	open(ben, 200, deep)
 	for _, lock := range []string{"locked", "sharesLocked"} {
 		admin.want(204, "PATCH", "/api/admin/users/"+annaIs.ID, obj{lock: true}, nil)
-		if open(ben, 404, deep); strings.Contains(ben.given().names(), "Urlaub") {
+		if open(ben, 404, deep); strings.Contains(ben.given().names(), "Vacation") {
 			t.Error(lock, ben.given().names())
 		}
 		admin.want(204, "PATCH", "/api/admin/users/"+annaIs.ID, obj{lock: false}, nil)

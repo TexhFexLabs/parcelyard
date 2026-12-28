@@ -44,7 +44,7 @@ func empty(t *testing.T, dirs ...string) {
 	t.Helper()
 	for _, dir := range dirs {
 		if left, err := os.ReadDir(filepath.Join(dir, "uploads")); err != nil || len(left) != 0 {
-			t.Errorf("Reste in uploads: %v %v", left, err)
+			t.Errorf("left over in uploads: %v %v", left, err)
 		}
 	}
 }
@@ -53,14 +53,14 @@ func TestSpaceTellsWhatLiesWhere(t *testing.T) {
 	t.Parallel()
 	r, _ := twoDisks(t)
 	a := r.admin()
-	big, small := a.upload("gross.bin", noise(3<<20)), a.upload("klein.bin", noise(1000))
-	gone := a.upload("weg.bin", noise(5000))
+	big, small := a.upload("big.bin", noise(3<<20)), a.upload("small.bin", noise(1000))
+	gone := a.upload("gone.bin", noise(5000))
 	a.want(204, "DELETE", "/api/admin/files/"+gone, nil, nil)
-	a.replace("klein.bin", noise(2000))
+	a.replace("small.bin", noise(2000))
 	a.want(204, "PUT", "/api/admin/files/"+big+"/volume", map[string]any{"volume": "nvme"}, nil)
 	a.waitMove(big)
 	var u struct{ ID string }
-	a.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "halb.bin", "size": 3 << 20}, &u)
+	a.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "half.bin", "size": 3 << 20}, &u)
 	a.putPart(u.ID, 0, noise(1<<20), "")
 	if err := r.srv.noteSpace(context.Background()); err != nil {
 		t.Fatal(err)
@@ -84,7 +84,7 @@ func TestSpaceTellsWhatLiesWhere(t *testing.T) {
 	a.want(400, "PUT", "/api/admin/home-line", map[string]any{"upload": -1}, nil)
 	a.want(200, "GET", "/api/admin/storage", nil, &s)
 	if s.HomeUpload != 42.5 {
-		t.Errorf("Leitung: %v", s.HomeUpload)
+		t.Errorf("line: %v", s.HomeUpload)
 	}
 }
 
@@ -92,7 +92,7 @@ func TestOnlyTheOwnerSeesTheMachine(t *testing.T) {
 	t.Parallel()
 	r, _ := twoDisks(t)
 	r.admin()
-	secret, _, err := r.store.CreateAPIKey(context.Background(), "", "bau", "upload")
+	secret, _, err := r.store.CreateAPIKey(context.Background(), "", "build", "upload")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestMeasuringADiskLeavesNothing(t *testing.T) {
 	t.Parallel()
 	r, fast := twoDisks(t)
 	a := r.admin()
-	a.want(404, "POST", "/api/admin/speed/volumes/gibtsnicht", map[string]any{}, nil)
+	a.want(404, "POST", "/api/admin/speed/volumes/missing", map[string]any{}, nil)
 	var v store.Speed
 	a.want(200, "POST", "/api/admin/speed/volumes/nvme", map[string]any{}, &v)
 	if v.Place != "volume:nvme" || v.Up <= 0 || v.Down <= 0 || v.At == 0 {
@@ -146,7 +146,7 @@ func TestStoppedMeasurementLeavesNothing(t *testing.T) {
 	}
 	for end := time.Now().Add(5 * time.Second); !busy(); time.Sleep(time.Millisecond) {
 		if time.Now().After(end) {
-			t.Fatal("Die Messung beginnt nicht")
+			t.Fatal("the measurement does not start")
 		}
 	}
 	// The file has no name while it is written. It had one for a moment when it was made.
@@ -156,7 +156,7 @@ func TestStoppedMeasurementLeavesNothing(t *testing.T) {
 		}
 	}
 	if !busy() {
-		t.Fatal("Die Messung war schon vorbei")
+		t.Fatal("the measurement was already over")
 	}
 	empty(t, fast)
 	// Two at once would halve each other.
@@ -165,14 +165,14 @@ func TestStoppedMeasurementLeavesNothing(t *testing.T) {
 	<-done
 	for end := time.Now().Add(5 * time.Second); busy(); time.Sleep(time.Millisecond) {
 		if time.Now().After(end) {
-			t.Fatal("Die Messung läuft weiter, obwohl niemand mehr wartet")
+			t.Fatal("the measurement goes on although nobody waits")
 		}
 	}
 	empty(t, r.cfg.DataDir, fast)
 	var s spaceAnswer
 	a.want(200, "GET", "/api/admin/storage", nil, &s)
 	if len(s.Speeds) != 0 {
-		t.Fatalf("Ein abgebrochenes Ergebnis wurde gespeichert: %+v", s.Speeds)
+		t.Fatalf("an aborted result was saved: %+v", s.Speeds)
 	}
 }
 
@@ -187,7 +187,7 @@ func TestMeasuringTheLine(t *testing.T) {
 	t.Parallel()
 	r, _ := twoDisks(t)
 	a := r.admin()
-	a.want(409, "GET", "/api/admin/speed/line/erfunden/down?bytes=10", nil, nil)
+	a.want(409, "GET", "/api/admin/speed/line/invented/down?bytes=10", nil, nil)
 	var l struct {
 		Run string
 		Max int64
@@ -197,7 +197,7 @@ func TestMeasuringTheLine(t *testing.T) {
 	a.want(409, "POST", "/api/admin/speed/line", map[string]any{}, nil)
 	a.want(409, "POST", "/api/admin/speed/volumes/ssd", map[string]any{}, nil)
 	if res, got := a.get(path+"/down?bytes=3000000", nil); res.StatusCode != 200 || len(got) != 3000000 {
-		t.Fatalf("%d, %d Bytes", res.StatusCode, len(got))
+		t.Fatalf("%d, %d bytes", res.StatusCode, len(got))
 	}
 	a.want(400, "GET", path+"/down?bytes=16777217", nil, nil)
 	send := func(n int) int {
@@ -226,13 +226,13 @@ func TestMeasuringR2(t *testing.T) {
 	b.mu.Lock()
 	for key := range b.objects {
 		if strings.Contains(key, "tempo-") {
-			t.Errorf("%s liegt noch in R2", key)
+			t.Errorf("%s is still in R2", key)
 		}
 	}
 	b.mu.Unlock()
 	_, writes, reads, err := r.store.R2Usage(context.Background())
 	if err != nil || reads != 2 || writes < 2 {
-		t.Fatalf("Gebucht: %d Schreiben, %d Lesen, %v", writes, reads, err)
+		t.Fatalf("booked: %d writes, %d reads, %v", writes, reads, err)
 	}
 	plain, _ := twoDisks(t)
 	plain.admin().want(409, "POST", "/api/admin/speed/r2", map[string]any{}, nil)
@@ -260,7 +260,7 @@ func (v *visitor) waitTransfer(kind string, there bool) *liveView {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	v.rig.t.Fatalf("%s: erwartet %v", kind, there)
+	v.rig.t.Fatalf("%s: expected %v", kind, there)
 	return nil
 }
 
@@ -269,35 +269,35 @@ func TestRunningDownloadIsShownAndStopped(t *testing.T) {
 	r := newRig(t, behindProxy)
 	a := r.admin()
 	data := noise(24 << 20)
-	sh := a.share("Spiel", nil, a.upload("spiel.zip", data))
+	sh := a.share("Game", nil, a.upload("game.zip", data))
 	res := r.visitor().request("GET", sh.link(0), nil, map[string]string{"CF-IPCountry": "AT", "CF-Connecting-IP": "203.0.113.77", "Range": "bytes=1048576-"})
 	defer res.Body.Close()
 	if _, err := io.ReadFull(res.Body, make([]byte, 1<<20)); err != nil {
 		t.Fatal(err)
 	}
 	x := a.waitTransfer("download", true)
-	if x.Name != "spiel.zip" || x.Share != "Spiel" || x.Country != "AT" || x.Size != int64(len(data)) || x.Done < 2<<20 || x.Done >= x.Size {
+	if x.Name != "game.zip" || x.Share != "Game" || x.Country != "AT" || x.Size != int64(len(data)) || x.Done < 2<<20 || x.Done >= x.Size {
 		t.Fatalf("%+v", x)
 	}
 	_, raw := a.get("/api/admin/transfers", nil)
 	if s := string(raw); strings.Contains(s, "203.0.113") || strings.Contains(s, sh.Slug) {
-		t.Fatalf("Adresse oder Link in der Antwort: %s", s)
+		t.Fatalf("address or link in the answer: %s", s)
 	}
 	a.want(204, "DELETE", "/api/admin/transfers/download/"+x.ID, nil, nil)
 	if n, err := io.Copy(io.Discard, res.Body); err == nil {
-		t.Fatalf("Der Download lief zu Ende, %d Bytes", n)
+		t.Fatalf("the download ran to the end, %d bytes", n)
 	}
 	a.waitTransfer("download", false)
 	a.want(404, "DELETE", "/api/admin/transfers/download/"+x.ID, nil, nil)
 
 	// The owner's own download has no place in a room, but can be stopped all the same.
-	id := a.upload("eigen.bin", data)
+	id := a.upload("own.bin", data)
 	res = a.request("GET", "/api/admin/files/"+id+"/download", nil, nil)
 	defer res.Body.Close()
 	x = a.waitTransfer("download", true)
 	a.want(204, "DELETE", "/api/admin/transfers/download/"+x.ID, nil, nil)
 	if _, err := io.Copy(io.Discard, res.Body); err == nil {
-		t.Fatal("Der eigene Download lief zu Ende")
+		t.Fatal("the own download ran to the end")
 	}
 }
 
@@ -320,7 +320,7 @@ func TestRunningUploadIsShownAndStopped(t *testing.T) {
 	var u store.Upload
 	a.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "video.mov", "size": 3 << 20}, &u)
 	if a.transfer("upload") != nil {
-		t.Fatal("Ein ruhender Upload läuft nicht")
+		t.Fatal("an idle upload is not running")
 	}
 	a.putPart(u.ID, 0, noise(1<<20), "")
 	pr, pw := io.Pipe()
@@ -353,10 +353,10 @@ func TestRunningUploadIsShownAndStopped(t *testing.T) {
 	pw.Write(make([]byte, 424<<10))
 	pw.Close()
 	if code := <-sent; code != 404 {
-		t.Fatalf("Ein Teil des abgebrochenen Uploads wurde angenommen: %d", code)
+		t.Fatalf("a part of the aborted upload was accepted: %d", code)
 	}
 	if a.transfer("upload") != nil || exists(filepath.Join(r.cfg.DataDir, "uploads", u.ID)) {
-		t.Fatal("Der Upload ist noch da")
+		t.Fatal("the upload is still there")
 	}
 }
 
@@ -364,12 +364,12 @@ func TestMoveCanBeStopped(t *testing.T) {
 	t.Parallel()
 	r, fast := twoDisks(t)
 	a := r.admin()
-	id := a.upload("gross.bin", noise(5<<20))
+	id := a.upload("big.bin", noise(5<<20))
 	// The file is replaced by a pipe, so the copy waits until we have looked.
 	pipe := blobIn(r.cfg.DataDir, id)
 	os.Remove(pipe)
 	if err := exec.Command("mkfifo", pipe).Run(); err != nil {
-		t.Skip("mkfifo fehlt")
+		t.Skip("mkfifo is missing")
 	}
 	a.want(204, "PUT", "/api/admin/files/"+id+"/volume", map[string]any{"volume": "nvme"}, nil)
 	w, err := os.OpenFile(pipe, os.O_WRONLY, 0)
@@ -382,7 +382,7 @@ func TestMoveCanBeStopped(t *testing.T) {
 	for x != nil && x.Waiting {
 		x = a.transfer("move")
 	}
-	if x == nil || x.Name != "gross.bin" || x.Target != "nvme" {
+	if x == nil || x.Name != "big.bin" || x.Target != "nvme" {
 		t.Fatalf("%+v", x)
 	}
 	a.want(204, "DELETE", "/api/admin/transfers/move/"+id, nil, nil)
@@ -411,7 +411,7 @@ func TestScriptAndServerAgree(t *testing.T) {
 	t.Parallel()
 	for _, tool := range []string{"bash", "python3", "install"} {
 		if _, err := exec.LookPath(tool); err != nil {
-			t.Skip(tool + " fehlt")
+			t.Skip(tool + " is missing")
 		}
 	}
 	bin, out := t.TempDir(), t.TempDir()
@@ -420,7 +420,7 @@ func TestScriptAndServerAgree(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := filepath.Join(out, "disks.json")
-	cmd := exec.Command("bash", "../../deploy/disks.sh", file, "nvme=/dev/nvme0", "ssd=/dev/sda", "weg=/dev/sdz")
+	cmd := exec.Command("bash", "../../deploy/disks.sh", file, "nvme=/dev/nvme0", "ssd=/dev/sda", "gone=/dev/sdz")
 	cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"))
 	if raw, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, raw)
@@ -456,13 +456,13 @@ func TestHealthFileIsNotTrusted(t *testing.T) {
 		os.WriteFile(path, []byte(raw), 0o600)
 		return path
 	}
-	for name, v := range map[string]any{"kein JSON": "x", "zu groß": strings.Repeat(" ", healthMax+1) + "{}", "andere Form": `{"version":2,"time":1}`, "Zukunft": map[string]any{"version": 1, "time": now.Unix() + 9999}} {
+	for name, v := range map[string]any{"not JSON": "x", "too big": strings.Repeat(" ", healthMax+1) + "{}", "other shape": `{"version":2,"time":1}`, "future": map[string]any{"version": 1, "time": now.Unix() + 9999}} {
 		if _, err := parseHealth(write(v), now); err == nil {
-			t.Errorf("%s: angenommen", name)
+			t.Errorf("%s: accepted", name)
 		}
 	}
 	if _, err := parseHealth(t.TempDir(), now); err == nil {
-		t.Error("Ordner angenommen")
+		t.Error("folder accepted")
 	}
 	v, err := parseHealth(write(map[string]any{"version": 1, "time": now.Add(-5 * time.Hour).Unix(), "disks": []any{
 		map[string]any{"name": "a", "model": "X\x1b[31m" + strings.Repeat("y", 100), "passed": false, "temperature": 9999, "wear": 85, "errors": 3},

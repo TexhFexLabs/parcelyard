@@ -527,8 +527,8 @@ export const de = {
     } as Record<string, string>,
     healthNone: 'Für diese Platte gibt es keine Werte.',
     healthNotes: {
-      off: 'Temperatur, Verschleiß und Fehler der Platten kann Parcelyard zeigen, wenn der Server sie aufschreibt. Wie das geht, steht in docs/setup.md, Abschnitt „Condition of the disks“.',
-      missing: 'Die Datei mit dem Zustand der Platten gibt es noch nicht. Der Server schreibt sie, sobald der Timer aus docs/setup.md läuft.',
+      off: 'Temperatur, Verschleiß und Fehler der Platten kann Parcelyard zeigen, wenn der Server sie aufschreibt. Wie das geht, steht unter parcelyard.dev/de/guide/storage.',
+      missing: 'Die Datei mit dem Zustand der Platten gibt es noch nicht. Der Server schreibt sie, sobald der Timer aus der Anleitung läuft.',
       broken: 'Die Datei mit dem Zustand der Platten ist nicht lesbar. Näheres steht im Protokoll.',
       old: 'Die Werte zum Zustand der Platten sind veraltet. Läuft der Timer auf dem Server noch?',
     } as Record<string, string>,
@@ -1874,8 +1874,8 @@ export const en: Texts = {
     },
     healthNone: 'There are no values for this disk.',
     healthNotes: {
-      off: 'Parcelyard can show temperature, wear and errors of the disks if the server writes them down. See docs/setup.md, section “Condition of the disks”.',
-      missing: 'The file with the condition of the disks does not exist yet. The server writes it once the timer from docs/setup.md is running.',
+      off: 'Parcelyard can show temperature, wear and errors of the disks if the server writes them down. How to do that is on parcelyard.dev/guide/storage.',
+      missing: 'The file with the condition of the disks does not exist yet. The server writes it once the timer from the guide is running.',
       broken: 'The file with the condition of the disks cannot be read. See the log for details.',
       old: 'The values for the condition of the disks are out of date. Is the timer on the server still running?',
     },

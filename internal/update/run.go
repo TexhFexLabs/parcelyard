@@ -58,8 +58,9 @@ func has(dir, version, mark string) bool {
 	return err == nil
 }
 
-// check makes sure that the program is the one that was signed, every time before it runs. Whoever can write into the data
-// folder should not be able to change the program that way.
+// check makes sure that the program is the one that was signed, every time before it runs. That finds damage on the disk and
+// a program that somebody has put there. It is no protection against somebody who can write there at this very moment: they
+// have the database as well.
 func check(dir, version string, root []byte) error {
 	raw, err := os.ReadFile(at(dir, version, bundle))
 	if err != nil {
@@ -76,11 +77,14 @@ func check(dir, version string, root []byte) error {
 	return sameProgram(at(dir, version, program), r)
 }
 
-// Pick names the program to run instead of this one, if there is a better one. failed is a version that was put aside just
-// now or before.
-func Pick(dir, own string) (path, version string, failed bool) { return pick(dir, own, rootPub) }
+// Pick names the program to run instead of this one, if there is a better one. failed says that a version was put aside, just
+// now or before. start is for the server only: it counts how often a version begins that has not proven itself, and puts it
+// aside after the second time. Every other command follows whatever is running.
+func Pick(dir, own string, start bool) (path, version string, failed bool) {
+	return pick(dir, own, rootPub, start)
+}
 
-func pick(dir, own string, root []byte) (path, version string, failed bool) {
+func pick(dir, own string, root []byte, start bool) (path, version string, failed bool) {
 	if !Known(own) {
 		return "", "", false
 	}
@@ -92,31 +96,37 @@ func pick(dir, own string, root []byte) (path, version string, failed bool) {
 			failed = true
 			continue
 		}
-		if !has(dir, v, proven) {
-			raw, _ := os.ReadFile(at(dir, v, trial))
-			n, _ := strconv.Atoi(strings.TrimSpace(string(raw)))
+		if check(dir, v, root) != nil {
+			continue
+		}
+		if start && !has(dir, v, proven) {
+			n := tries(dir, v)
 			if n >= 2 {
-				os.WriteFile(at(dir, v, bad), nil, 0o600)
+				Reject(dir, v)
+			}
+			// If the start cannot be counted, for example on a full disk, it would begin again forever.
+			if n >= 2 || os.WriteFile(at(dir, v, trial), []byte(strconv.Itoa(n+1)), 0o600) != nil {
 				failed = true
 				continue
 			}
-		}
-		if check(dir, v, root) != nil {
-			continue
 		}
 		return at(dir, v, program), v, failed
 	}
 	return "", "", failed
 }
 
-// Try counts a start of a version that has not proven itself.
-func Try(dir, version string) {
-	if has(dir, version, proven) {
-		return
-	}
+func tries(dir, version string) int {
 	raw, _ := os.ReadFile(at(dir, version, trial))
 	n, _ := strconv.Atoi(strings.TrimSpace(string(raw)))
-	os.WriteFile(at(dir, version, trial), []byte(strconv.Itoa(n+1)), 0o600)
+	return n
+}
+
+// Reject puts a version aside, so the one before runs from the next start on. false: it did not come through an update.
+func Reject(dir, version string) (bool, error) {
+	if !has(dir, version, program) {
+		return false, nil
+	}
+	return true, os.WriteFile(at(dir, version, bad), nil, 0o600)
 }
 
 // Untry takes a start back that was ended on purpose before the version could prove itself.
@@ -139,7 +149,10 @@ func Prove(dir, own string) error {
 		if v == own || Newer(v, own) {
 			continue
 		}
-		if kept++; kept > 1 {
+		if !has(dir, v, bad) {
+			kept++
+		}
+		if kept > 1 || has(dir, v, bad) {
 			if err := os.RemoveAll(at(dir, v)); err != nil {
 				return err
 			}

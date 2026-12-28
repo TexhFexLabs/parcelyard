@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2154,SC2034
 # Shared by install.sh and deploy/uninstall.sh: a calm screen, and everything else goes into a log file.
 # Works with the old bash of macOS. Without a terminal there is one line for each step, no colours and no movement.
 
@@ -67,9 +68,10 @@ why() {
   local text
   text=$(tail -n 80 "$1")
   case "$text" in
-    *'no space left'*) echo "The disk is full. Docker needs about 4 GB for building. To make room: docker system prune" ;;
+    *'no space left'*) echo "The disk is full. Parcelyard needs about 500 MB, and 4 GB to build it. To make room: docker system prune" ;;
     *'port is already allocated'* | *'address already in use'*) echo "Another program uses the port. Set another one in .env, for example PARCELYARD_PORT=8090." ;;
-    *toomanyrequests* | *'rate limit'*) echo "Docker Hub has limited the downloads from your address. Wait an hour, or sign in with: docker login" ;;
+    *'manifest unknown'* | *'no matching manifest'*) echo "There is no image for this machine. Parcelyard runs on x86-64 and ARM with 64 bits." ;;
+    *toomanyrequests* | *'rate limit'*) echo "The registry has limited the downloads from your address. Wait an hour, or sign in with: docker login" ;;
     *'signal: killed'* | *'cannot allocate memory'* | *'out of memory'* | *'exit code: 137'*) echo "This machine ran out of memory. Building needs about 2 GB. Close something, or add swap." ;;
     *'no such host'* | *'i/o timeout'* | *'TLS handshake timeout'* | *'network is unreachable'* | *'failed to resolve'* | *ENOTFOUND* | *ETIMEDOUT* | *ECONNRESET*) echo "A download did not work. Check the connection to the internet of this machine." ;;
     *'permission denied'*) echo "Something may not be written. If you use a data folder of your own, it has to belong to the user 65532." ;;

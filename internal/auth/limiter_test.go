@@ -19,7 +19,7 @@ func TestPausesDoNotResetTheLimit(t *testing.T) {
 			now = now.Add(pause)
 		}
 		if guesses > 900 { // the free tries, one per minute that fades, and what the longest wait lets through
-			t.Errorf("%d Versuche in sechs Stunden mit Pausen von %v", guesses, pause)
+			t.Errorf("%d tries in six hours with pauses of %v", guesses, pause)
 		}
 	}
 }

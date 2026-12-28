@@ -21,7 +21,7 @@ func TestPublicStatusTellsLittle(t *testing.T) {
 	}
 	for _, dir := range []string{r.cfg.DataDir, fast} {
 		if left, _ := os.ReadDir(dir + "/uploads"); len(left) != 0 {
-			t.Fatalf("Reste: %v", left)
+			t.Fatalf("left over: %v", left)
 		}
 	}
 	// A disk that is gone shows, once the kept answer has run out.
@@ -30,13 +30,13 @@ func TestPublicStatusTellsLittle(t *testing.T) {
 	}
 	var a alive
 	if v.want(200, "GET", "/api/status", nil, &a); !a.OK {
-		t.Fatal("Die Antwort wird nicht aufgehoben")
+		t.Fatal("the answer is not kept")
 	}
 	r.srv.alive.mu.Lock()
 	r.srv.alive.at = time.Time{}
 	r.srv.alive.mu.Unlock()
 	if v.want(200, "GET", "/api/status", nil, &a); a.OK || a.Storage || !a.Database {
-		t.Fatalf("Fehlende Platte: %+v", a)
+		t.Fatalf("missing disk: %+v", a)
 	}
 }
 
@@ -44,8 +44,8 @@ func TestZipOfSeveralFiles(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	one, two := a.upload("Folge 1.mp3", noise(2<<20)), a.upload("Folge 2.mp3", []byte("zwei"))
-	three := a.uploadTo(a.folder(nil, "Anders"), "Folge 2.mp3", []byte("drei"))
+	one, two := a.upload("Episode 1.mp3", noise(2<<20)), a.upload("Episode 2.mp3", []byte("two"))
+	three := a.uploadTo(a.folder(nil, "Different"), "Episode 2.mp3", []byte("three"))
 	type page struct {
 		Versions []struct{ Zip string }
 	}
@@ -53,22 +53,22 @@ func TestZipOfSeveralFiles(t *testing.T) {
 		r.visitor().want(200, "GET", "/api/share/"+sh.Slug, nil, &p)
 		return
 	}
-	if p := open(a.share("Einzeln", nil, one)); p.Versions[0].Zip != "" {
-		t.Fatal("Ein ZIP für eine einzige Datei")
+	if p := open(a.share("Single", nil, one)); p.Versions[0].Zip != "" {
+		t.Fatal("a ZIP for a single file")
 	}
 	sh := a.share("Podcast", map[string]any{"maxDownloads": 1}, one, two)
 	link := open(sh).Versions[0].Zip
 	if !strings.HasSuffix(link, url.PathEscape("Podcast 1.0.zip")) {
-		t.Fatalf("Adresse: %s", link)
+		t.Fatalf("address: %s", link)
 	}
 	// Someone else's version does not come out through this link.
-	other := a.share("Andere", nil, two, three)
+	other := a.share("Other", nil, two, three)
 	r.visitor().want(404, "GET", strings.Replace(open(other).Versions[0].Zip, other.Slug, sh.Slug, 1), nil, nil)
 
 	v := r.visitor()
 	res, raw := v.get(link, nil)
 	z, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
-	if res.StatusCode != 200 || err != nil || len(z.File) != 2 || z.File[0].Name != "Podcast 1.0/Folge 1.mp3" {
+	if res.StatusCode != 200 || err != nil || len(z.File) != 2 || z.File[0].Name != "Podcast 1.0/Episode 1.mp3" {
 		t.Fatalf("%d %v", res.StatusCode, err)
 	}
 	for _, f := range z.File {
@@ -81,7 +81,7 @@ func TestZipOfSeveralFiles(t *testing.T) {
 	r.visitor().want(410, "GET", link, nil, nil)
 	r.visitor().want(410, "GET", sh.link(0), nil, nil)
 
-	free := a.share("Offen", nil, one, two)
+	free := a.share("Open", nil, one, two)
 	link = open(free).Versions[0].Zip
 	resp := r.visitor().request("GET", link, nil, nil)
 	defer resp.Body.Close()

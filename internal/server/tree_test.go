@@ -26,7 +26,7 @@ func picture(t *testing.T, root string) map[string]string {
 		switch {
 		case rel == journalName:
 		case d.IsDir():
-			out[rel] = "Ordner"
+			out[rel] = "folder"
 		case d.Type().IsRegular():
 			raw, err := os.ReadFile(p)
 			if err != nil {
@@ -35,7 +35,7 @@ func picture(t *testing.T, root string) map[string]string {
 			info, _ := d.Info()
 			out[rel] = sum(raw) + " " + info.ModTime().UTC().Truncate(time.Millisecond).String()
 		default:
-			out[rel] = "anderes"
+			out[rel] = "other"
 		}
 		return nil
 	})
@@ -49,12 +49,12 @@ func same(t *testing.T, a, b map[string]string) {
 	t.Helper()
 	for k, v := range a {
 		if b[k] != v {
-			t.Errorf("%s: %q statt %q", k, b[k], v)
+			t.Errorf("%s: %q instead of %q", k, b[k], v)
 		}
 	}
 	for k := range b {
 		if _, known := a[k]; !known {
-			t.Errorf("%s ist zu viel", k)
+			t.Errorf("%s is extra", k)
 		}
 	}
 }
@@ -96,13 +96,13 @@ func TestTreeGoesInACircle(t *testing.T) {
 	t.Parallel()
 	source, one, two := t.TempDir(), t.TempDir(), t.TempDir()
 	then := time.Date(2019, 3, 4, 5, 6, 7, 890e6, time.UTC)
-	put(t, source, "Uni/Mathe/blatt 1.pdf", noise(2<<20+5), then)
-	put(t, source, "Uni/Mathe/leer.txt", nil, then.Add(time.Hour))
-	put(t, source, "Uni/notizen.md", []byte("# Ä ö ü"), then.Add(time.Minute))
-	put(t, source, "Fotos/.versteckt", []byte("x"), then)
-	put(t, source, "gleich.txt", []byte("x"), then)
-	put(t, source, "-rf *; $(rm) 'q' \"z\".txt", []byte("böse"), then)
-	os.MkdirAll(filepath.Join(source, "Leer", "Noch leerer"), 0o700)
+	put(t, source, "Uni/Math/sheet 1.pdf", noise(2<<20+5), then)
+	put(t, source, "Uni/Math/empty.txt", nil, then.Add(time.Hour))
+	put(t, source, "Uni/notes.md", []byte("# Ä ö ü"), then.Add(time.Minute))
+	put(t, source, "Photos/.hidden", []byte("x"), then)
+	put(t, source, "same.txt", []byte("x"), then)
+	put(t, source, "-rf *; $(rm) 'q' \"z\".txt", []byte("evil"), then)
+	os.MkdirAll(filepath.Join(source, "Empty", "Even emptier"), 0o700)
 
 	r1, _ := twoDisks(t)
 	if rep := r1.bringIn(source); rep.Files != 6 || len(rep.Problems) != 0 || len(rep.Notes) != 0 {
@@ -118,16 +118,16 @@ func TestTreeGoesInACircle(t *testing.T) {
 	same(t, picture(t, source), picture(t, two))
 	// Nothing to do the second time, in either direction.
 	if rep := r1.bringIn(source); rep.Files != 0 || rep.There != 6 {
-		t.Fatalf("Doppelt eingelesen: %+v", rep)
+		t.Fatalf("imported twice: %+v", rep)
 	}
 	if rep := r1.export(one, false); rep.Files != 0 || rep.There != 6 {
-		t.Fatalf("Doppelt exportiert: %+v", rep)
+		t.Fatalf("exported twice: %+v", rep)
 	}
 	empty(t, r1.cfg.DataDir, r2.cfg.DataDir)
 	// The server hands out what came in this way, and the date comes along.
 	a := r1.admin()
 	for _, f := range a.list("") {
-		if f.Name == "gleich.txt" {
+		if f.Name == "same.txt" {
 			if res, got := a.get("/api/admin/files/"+f.ID+"/download", nil); string(got) != "x" || res.Header.Get("X-Modified") != "1551675967890" {
 				t.Errorf("%q %v", got, res.Header)
 			}
@@ -138,19 +138,19 @@ func TestTreeGoesInACircle(t *testing.T) {
 func TestImportFollowsNoLinks(t *testing.T) {
 	t.Parallel()
 	secret, source := t.TempDir(), t.TempDir()
-	put(t, secret, "geheim.txt", []byte("geheim"), time.Now())
-	put(t, source, "gut.txt", []byte("gut"), time.Now())
-	os.Symlink(filepath.Join(secret, "geheim.txt"), filepath.Join(source, "datei"))
-	os.Symlink(secret, filepath.Join(source, "ordner"))
-	os.Symlink("gut.txt", filepath.Join(source, "innen"))
-	os.Symlink("..", filepath.Join(source, "kreis"))
+	put(t, secret, "secret.txt", []byte("secret"), time.Now())
+	put(t, source, "good.txt", []byte("good"), time.Now())
+	os.Symlink(filepath.Join(secret, "secret.txt"), filepath.Join(source, "file"))
+	os.Symlink(secret, filepath.Join(source, "folder"))
+	os.Symlink("good.txt", filepath.Join(source, "inside"))
+	os.Symlink("..", filepath.Join(source, "loop"))
 	r, _ := twoDisks(t)
-	rep := r.bringIn(source, "Neu")
+	rep := r.bringIn(source, "New")
 	if rep.Files != 1 || len(rep.Notes) != 4 {
 		t.Fatalf("%+v", rep)
 	}
 	_, files, err := r.store.WholeTree(context.Background())
-	if err != nil || len(files) != 1 || files[0].Name != "gut.txt" {
+	if err != nil || len(files) != 1 || files[0].Name != "good.txt" {
 		t.Fatalf("%+v %v", files, err)
 	}
 }
@@ -159,8 +159,8 @@ func TestImportOfDifficultNames(t *testing.T) {
 	t.Parallel()
 	source := t.TempDir()
 	now := time.Now()
-	put(t, source, "zeile\num.txt", []byte("1"), now)
-	put(t, source, "weg\\zur\\datei.txt", []byte("2"), now)
+	put(t, source, "line\nbreak.txt", []byte("1"), now)
+	put(t, source, "way\\to\\file.txt", []byte("2"), now)
 	put(t, source, "gpj.\u202eexe", []byte("3"), now)
 	put(t, source, "  ", []byte("4"), now)
 	put(t, source, strings.Repeat("l", 245)+".txt", []byte("5"), now)
@@ -178,16 +178,16 @@ func TestImportOfDifficultNames(t *testing.T) {
 func TestImportKeepsWhatIsThere(t *testing.T) {
 	t.Parallel()
 	source := t.TempDir()
-	put(t, source, "plan.txt", []byte("aus Nextcloud"), time.Now())
+	put(t, source, "plan.txt", []byte("from Nextcloud"), time.Now())
 	r, _ := twoDisks(t)
-	r.admin().upload("plan.txt", []byte("aus Parcelyard"))
+	r.admin().upload("plan.txt", []byte("from Parcelyard"))
 	for want := 1; want >= 0; want-- { // the second time it is found under its new name
 		if rep := r.bringIn(source); rep.Files != want {
 			t.Fatalf("%+v", rep)
 		}
 	}
 	_, files, _ := r.store.WholeTree(context.Background())
-	if len(files) != 2 || files[0].Name != "plan (2).txt" || files[1].Name != "plan.txt" || files[1].SHA256 != sum([]byte("aus Parcelyard")) {
+	if len(files) != 2 || files[0].Name != "plan (2).txt" || files[1].Name != "plan.txt" || files[1].SHA256 != sum([]byte("from Parcelyard")) {
 		t.Fatalf("%+v", files)
 	}
 }
@@ -224,7 +224,7 @@ func TestTreesGoOnAfterABreak(t *testing.T) {
 		t.Fatalf("%+v %v", rep, err)
 	}
 	if p := picture(t, target); len(p) != 3 { // the folder itself and two files
-		t.Fatalf("Halbes blieb liegen: %v", p)
+		t.Fatalf("a half file was left: %v", p)
 	}
 	if rep := r.export(target, false); rep.Files != 2 || rep.There != 2 {
 		t.Fatalf("%+v", rep)
@@ -237,35 +237,35 @@ func TestExportOverwritesNothingForeign(t *testing.T) {
 	r, _ := twoDisks(t)
 	a := r.admin()
 	target, outside := t.TempDir(), t.TempDir()
-	for _, n := range []string{"eigen.txt", "other.txt", "geaendert.txt", "umgeleitet.txt"} {
-		a.upload(n, []byte("eins "+n))
+	for _, n := range []string{"own.txt", "other.txt", "changed.txt", "redirected.txt"} {
+		a.upload(n, []byte("one "+n))
 	}
 	var dir struct{ ID string }
-	a.want(200, "POST", "/api/admin/folders", map[string]any{"name": "weg"}, &dir)
-	hidden := a.upload("innen.txt", []byte("innen"))
+	a.want(200, "POST", "/api/admin/folders", map[string]any{"name": "away"}, &dir)
+	hidden := a.upload("inner.txt", []byte("inner"))
 	a.want(204, "PATCH", "/api/admin/files/"+hidden, map[string]any{"move": true, "folder": dir.ID}, nil)
 
 	put(t, target, "other.txt", []byte("not ours"), time.Now())
-	os.Symlink(filepath.Join(outside, "neu.txt"), filepath.Join(target, "umgeleitet.txt"))
-	os.Symlink(outside, filepath.Join(target, "weg"))
+	os.Symlink(filepath.Join(outside, "new.txt"), filepath.Join(target, "redirected.txt"))
+	os.Symlink(outside, filepath.Join(target, "away"))
 	rep := r.export(target, false)
 	if rep.Files != 2 || len(rep.Problems) != 3 {
 		t.Fatalf("%+v", rep)
 	}
 	if left, _ := os.ReadDir(outside); len(left) != 0 {
-		t.Fatalf("Über einen Link nach draußen geschrieben: %v", left)
+		t.Fatalf("wrote outside through a link: %v", left)
 	}
 	if raw, _ := os.ReadFile(filepath.Join(target, "other.txt")); string(raw) != "not ours" {
-		t.Fatalf("Überschrieben: %s", raw)
+		t.Fatalf("overwritten: %s", raw)
 	}
 	// What we wrote follows the changes in Parcelyard, unless somebody has edited it.
-	put(t, target, "geaendert.txt", []byte("von Hand"), time.Now().Add(time.Hour))
-	a.replace("eigen.txt", []byte("zwei"))
-	a.replace("geaendert.txt", []byte("zwei"))
+	put(t, target, "changed.txt", []byte("by hand"), time.Now().Add(time.Hour))
+	a.replace("own.txt", []byte("two"))
+	a.replace("changed.txt", []byte("two"))
 	rep = r.export(target, false)
-	own, _ := os.ReadFile(filepath.Join(target, "eigen.txt"))
-	edited, _ := os.ReadFile(filepath.Join(target, "geaendert.txt"))
-	if string(own) != "zwei" || string(edited) != "von Hand" || rep.Files != 1 || len(rep.Problems) != 4 {
+	own, _ := os.ReadFile(filepath.Join(target, "own.txt"))
+	edited, _ := os.ReadFile(filepath.Join(target, "changed.txt"))
+	if string(own) != "two" || string(edited) != "by hand" || rep.Files != 1 || len(rep.Problems) != 4 {
 		t.Fatalf("%s, %s, %+v", own, edited, rep)
 	}
 }
@@ -275,14 +275,14 @@ func TestExportFindsDamage(t *testing.T) {
 	r, _ := twoDisks(t)
 	a := r.admin()
 	target := t.TempDir()
-	good, broken := a.upload("gut.bin", noise(5000)), a.upload("kaputt.bin", noise(6000))
+	good, broken := a.upload("good.bin", noise(5000)), a.upload("broken.bin", noise(6000))
 	os.WriteFile(blobIn(r.cfg.DataDir, broken), noise(6001)[:6000], 0o600)
 	rep := r.export(target, false)
-	if rep.Files != 1 || len(rep.Problems) != 1 || !strings.Contains(rep.Problems[0], "kaputt.bin") || exists(filepath.Join(target, "kaputt.bin")) {
+	if rep.Files != 1 || len(rep.Problems) != 1 || !strings.Contains(rep.Problems[0], "broken.bin") || exists(filepath.Join(target, "broken.bin")) {
 		t.Fatalf("%+v", rep)
 	}
 	// Bytes that change on the target without anybody touching the file are only seen with a full check.
-	at := filepath.Join(target, "gut.bin")
+	at := filepath.Join(target, "good.bin")
 	info, _ := os.Stat(at)
 	os.WriteFile(at, noise(5001)[:5000], 0o600)
 	os.Chtimes(at, info.ModTime(), info.ModTime())
@@ -290,10 +290,10 @@ func TestExportFindsDamage(t *testing.T) {
 		t.Fatalf("%+v", rep)
 	}
 	if rep := r.export(target, true); rep.Files != 1 {
-		t.Fatalf("Der Schaden am Ziel blieb unbemerkt: %+v", rep)
+		t.Fatalf("damage at the target went unnoticed: %+v", rep)
 	}
 	if raw, _ := os.ReadFile(at); sum(raw) != sum(noise(5000)) || good == "" {
-		t.Fatal("Nicht repariert")
+		t.Fatal("not repaired")
 	}
 }
 
@@ -302,17 +302,17 @@ func TestExportWithTheSameNameTwice(t *testing.T) {
 	t.Parallel()
 	r, _ := twoDisks(t)
 	a := r.admin()
-	a.want(200, "POST", "/api/admin/folders", map[string]any{"name": "alt.d"}, nil)
-	a.upload("alt.d", []byte("datei"))
-	a.upload("alt (2).d", []byte("andere"))
-	a.upload(journalName, []byte("harmlos"))
+	a.want(200, "POST", "/api/admin/folders", map[string]any{"name": "old.d"}, nil)
+	a.upload("old.d", []byte("file"))
+	a.upload("old (2).d", []byte("other"))
+	a.upload(journalName, []byte("harmless"))
 	target := t.TempDir()
 	for range 2 {
 		if rep := r.export(target, true); len(rep.Problems) != 0 || rep.Files+rep.There != 3 {
 			t.Fatalf("%+v", rep)
 		}
 	}
-	if raw, _ := os.ReadFile(filepath.Join(target, "alt (3).d")); string(raw) != "datei" {
+	if raw, _ := os.ReadFile(filepath.Join(target, "old (3).d")); string(raw) != "file" {
 		t.Fatalf("%v", picture(t, target))
 	}
 }
@@ -320,23 +320,23 @@ func TestExportWithTheSameNameTwice(t *testing.T) {
 func TestTreesStayApartFromParcelyard(t *testing.T) {
 	t.Parallel()
 	r, fast := twoDisks(t)
-	for _, dir := range []string{r.cfg.DataDir, filepath.Join(fast, "ziel"), filepath.Dir(fast)} {
+	for _, dir := range []string{r.cfg.DataDir, filepath.Join(fast, "target"), filepath.Dir(fast)} {
 		if _, err := Export(context.Background(), r.cfg, r.store, dir, false, nil); err == nil {
-			t.Errorf("Export nach %s", dir)
+			t.Errorf("export to %s", dir)
 		}
 	}
 	for _, dir := range []string{r.cfg.DataDir, filepath.Join(fast, "blobs")} {
 		if _, err := Import(context.Background(), r.cfg, r.store, dir, "", nil, "", nil); err == nil {
-			t.Errorf("Einlesen von %s", dir)
+			t.Errorf("import from %s", dir)
 		}
 	}
-	if _, err := Import(context.Background(), r.cfg, r.store, t.TempDir(), "", nil, "gibtsnicht", nil); err == nil {
-		t.Error("Unbekannte Platte")
+	if _, err := Import(context.Background(), r.cfg, r.store, t.TempDir(), "", nil, "missing", nil); err == nil {
+		t.Error("unknown disk")
 	}
 	if os.Geteuid() == 0 && runtime.GOOS == "linux" {
 		os.Chown(r.cfg.DataDir, 65532, 65532)
 		if _, err := Export(context.Background(), r.cfg, r.store, t.TempDir(), false, nil); err == nil {
-			t.Error("Als falscher Benutzer")
+			t.Error("as the wrong user")
 		}
 	}
 }

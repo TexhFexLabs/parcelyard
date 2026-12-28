@@ -71,7 +71,7 @@ func TestStopsInTime(t *testing.T) {
 			json.Unmarshal(raw, out)
 		}
 	}
-	call("POST", "/setup", nil, map[string]string{"code": code, "password": "ein langes Testpasswort"}, nil)
+	call("POST", "/setup", nil, map[string]string{"code": code, "password": "a long test password"}, nil)
 	data := make([]byte, 8<<20)
 	var u struct{ ID, State string }
 	call("POST", "/uploads", nil, map[string]any{"name": "a.bin", "size": len(data)}, &u)
@@ -100,9 +100,9 @@ func TestStopsInTime(t *testing.T) {
 	select {
 	case err := <-done:
 		if took := time.Since(start); err != nil || took > 13*time.Second {
-			t.Fatalf("Beendet nach %v: %v", took, err)
+			t.Fatalf("ended after %v: %v", took, err)
 		}
 	case <-time.After(15 * time.Second):
-		t.Fatal("Läuft nach 15 Sekunden noch")
+		t.Fatal("still running after 15 seconds")
 	}
 }

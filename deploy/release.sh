@@ -25,6 +25,11 @@ for target in darwin/arm64 darwin/amd64 windows/amd64 windows/arm64 linux/amd64 
   CGO_ENABLED=0 GOOS=$os GOARCH=$arch nice go build -trimpath -ldflags="-s -w -X main.version=$version" -o "$work/$name/$program" ./cmd/parcelyard
   if [ "$os" = windows ]; then (cd "$work" && zip -qr "$out/$name.zip" "$name"); else tar -C "$work" -czf "$out/$name.tar.gz" "$name"; fi
 done
+# What install.sh puts on a server.
+mkdir -p "$work/parcelyard/deploy"
+cp install.sh compose.yaml .env.example LICENSE "$work/parcelyard/"
+cp deploy/install.sh deploy/ui.sh deploy/uninstall.sh deploy/backup.sh deploy/disks.sh deploy/parcelyard-disks.service deploy/parcelyard-disks.timer "$work/parcelyard/deploy/"
+tar -C "$work" -czf "$out/parcelyard-server.tar.gz" parcelyard
 cd "$out"
 if command -v sha256sum >/dev/null; then sha256sum parcelyard-* > SHA256SUMS; else shasum -a 256 parcelyard-* > SHA256SUMS; fi
 ls -lh "$out"

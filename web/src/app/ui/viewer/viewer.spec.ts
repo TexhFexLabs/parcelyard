@@ -21,7 +21,7 @@ describe('markdown', () => {
   it('never makes HTML or a dangerous link', () => {
     expect(inline('<img src=x onerror=alert(1)>')).toEqual([{ t: 'text', v: '<img src=x onerror=alert(1)>' }]);
     expect(inline('[x](javascript:alert(1))')).toEqual([{ t: 'text', v: 'x' }]);
-    expect(inline('![Bild](https://example.org/a.png)')).toEqual([{ t: 'a', href: 'https://example.org/a.png', c: [{ t: 'text', v: 'Bild' }] }]);
+    expect(inline('![image](https://example.org/a.png)')).toEqual([{ t: 'a', href: 'https://example.org/a.png', c: [{ t: 'text', v: 'image' }] }]);
   });
   it('leaves names with underscores alone', () => expect(inline('a_b_c 2 * 3 * 4')).toEqual([{ t: 'text', v: 'a_b_c 2 * 3 * 4' }]));
   it('stays fast with files made to be slow', () => {

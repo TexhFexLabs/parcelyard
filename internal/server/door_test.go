@@ -166,7 +166,7 @@ func TestDevices(t *testing.T) {
 	try := func(name string, want int, host string, h map[string]string) {
 		t.Helper()
 		if got, _ := r.calls(ProxyDoor, host, path, far, h); got != want {
-			t.Errorf("%s: %d statt %d", name, got, want)
+			t.Errorf("%s: %d instead of %d", name, got, want)
 		}
 	}
 	b, _ := pem.Decode([]byte(pair.Cert))
@@ -174,21 +174,21 @@ func TestDevices(t *testing.T) {
 	try("Caddy", 200, adminName, good)
 	try("nginx", 200, adminName, map[string]string{proxyHeader: "secret", certHeader: url.PathEscape(pair.Cert)})
 	try("Traefik", 200, adminName, map[string]string{proxyHeader: "secret", traefikCert: flat})
-	try("falscher Name", 404, shareName, good)
-	try("Unsinn", 403, adminName, map[string]string{proxyHeader: "secret", deviceHeader: strings.Repeat("0", 64)})
-	try("kein Zertifikat", 403, adminName, map[string]string{proxyHeader: "secret", certHeader: "Unsinn"})
-	try("ohne Geheimnis des Proxys", 403, adminName, map[string]string{deviceHeader: good[deviceHeader]})
+	try("wrong name", 404, shareName, good)
+	try("nonsense", 403, adminName, map[string]string{proxyHeader: "secret", deviceHeader: strings.Repeat("0", 64)})
+	try("no certificate", 403, adminName, map[string]string{proxyHeader: "secret", certHeader: "nonsense"})
+	try("without the secret of the proxy", 403, adminName, map[string]string{deviceHeader: good[deviceHeader]})
 	// A certificate of the same authority that is on no list, as from another service with the same Cloudflare account.
-	other, _ := devicecert.Issue(r.srv.settings.Get().CA, "Anderes")
+	other, _ := devicecert.Issue(r.srv.settings.Get().CA, "Other")
 	print, _ := devicecert.Print(other.Cert)
-	try("nicht auf der Liste", 403, adminName, map[string]string{proxyHeader: "secret", deviceHeader: print})
+	try("not on the list", 403, adminName, map[string]string{proxyHeader: "secret", deviceHeader: print})
 	if now, _ := r.store.Device(context.Background(), d.ID); now.SetUpAt == nil || now.Seen == "" {
 		t.Errorf("%+v", now)
 	}
 	if err := r.store.BlockDevice(context.Background(), d.ID); err != nil {
 		t.Fatal(err)
 	}
-	try("gesperrt", 403, adminName, good)
+	try("blocked", 403, adminName, good)
 	// The tunnel only believes what the rule at Cloudflare sets.
 	cloud := newRig(t, behind(settings.Settings{Way: settings.Cloudflare, ShareHost: shareName, AdminHost: adminName, Guard: settings.Devices, Sharing: settings.Link}))
 	if err := cloud.store.AddDevice(context.Background(), &store.Device{Name: "x", Kind: "mac", Fingerprint: print}); err != nil {
@@ -198,10 +198,10 @@ func TestDevices(t *testing.T) {
 		t.Errorf("Tunnel: %d", got)
 	}
 	if got, _ := cloud.calls(TunnelDoor, adminName, path, far, map[string]string{certHeader: url.PathEscape(other.Cert), traefikCert: flat}); got != 403 {
-		t.Errorf("Tunnel mit fremden Angaben: %d", got)
+		t.Errorf("tunnel with foreign details: %d", got)
 	}
 	if got, _ := cloud.calls(HomeDoor, "localhost", path, "192.168.1.5:1", map[string]string{deviceHeader: print}); got != 200 {
-		t.Errorf("zu Hause: %d", got)
+		t.Errorf("at home: %d", got)
 	}
 }
 
@@ -224,32 +224,32 @@ func TestWhoOpensShares(t *testing.T) {
 		// A share from before the setting was changed.
 		r.cfg.Sharing = settings.Link
 		home := r.home()
-		sh := home.share("Alt", nil, home.upload("a.txt", []byte("a")))
+		sh := home.share("Vintage", nil, home.upload("a.txt", []byte("a")))
 		r.cfg.Sharing = c.sharing
 		path := "/api/share/" + sh.Slug
 		check := func(where string, want int, d Door, host, remote string, h map[string]string) {
 			t.Helper()
 			if got, body := r.calls(d, host, path, remote, h); got != want {
-				t.Errorf("%s, %s: %d statt %d %.80s", c.sharing, where, got, want, body)
+				t.Errorf("%s, %s: %d instead of %d %.80s", c.sharing, where, got, want, body)
 			}
 		}
-		check("Fremde", c.share, ProxyDoor, shareName, far, secret)
-		check("eigenes Gerät", c.admin, ProxyDoor, adminName, far, good)
-		check("zu Hause", c.home, HomeDoor, "localhost", lan, nil)
+		check("strangers", c.share, ProxyDoor, shareName, far, secret)
+		check("own device", c.admin, ProxyDoor, adminName, far, good)
+		check("at home", c.home, HomeDoor, "localhost", lan, nil)
 		if got, _ := r.calls(ProxyDoor, shareName, path+"/card", far, secret); got != c.card {
-			t.Errorf("%s: Vorschaubild %d", c.sharing, got)
+			t.Errorf("%s: thumbnail %d", c.sharing, got)
 		}
 		if c.sharing != settings.Link {
-			if _, body := r.calls(ProxyDoor, shareName, "/s/"+sh.Slug, far, secret); strings.Contains(body, "Alt") {
-				t.Errorf("%s: Der Name der Freigabe steht in der Seite", c.sharing)
+			if _, body := r.calls(ProxyDoor, shareName, "/s/"+sh.Slug, far, secret); strings.Contains(body, "Vintage") {
+				t.Errorf("%s: the page holds the name of the share", c.sharing)
 			}
 		}
 		file := map[string]any{"files": []any{map[string]any{"fileId": home.upload("b.txt", []byte("b"))}}}
-		home.want(c.create, "POST", "/api/admin/shares", map[string]any{"name": "Neu", "version": file}, nil)
-		home.want(c.withPassword, "POST", "/api/admin/shares", map[string]any{"name": "Neu mit", "password": "sesam öffne dich", "version": file}, nil)
+		home.want(c.create, "POST", "/api/admin/shares", map[string]any{"name": "New", "version": file}, nil)
+		home.want(c.withPassword, "POST", "/api/admin/shares", map[string]any{"name": "New with", "password": "open sesame ö", "version": file}, nil)
 		r.cfg.NoRequests = true
 		if c.sharing == settings.Link {
-			home.want(409, "POST", "/api/admin/shares", map[string]any{"name": "Anfrage", "kind": "request"}, nil)
+			home.want(409, "POST", "/api/admin/shares", map[string]any{"name": "Request", "kind": "request"}, nil)
 		}
 	}
 }

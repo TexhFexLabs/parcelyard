@@ -98,7 +98,7 @@ func TestFetchAndStart(t *testing.T) {
 	if err := s.Install(context.Background(), dir, r, got, func(p int) { last = p }); err != nil || last != 100 {
 		t.Fatal(err, last)
 	}
-	path, v, failed := pick(dir, "0.1.0", m.root)
+	path, v, failed := pick(dir, "0.1.0", m.root, false)
 	if body, _ := os.ReadFile(path); v != "0.2.0" || failed || string(body) != "new program" {
 		t.Fatal(path, v, failed)
 	}
@@ -109,18 +109,18 @@ func TestFetchAndStart(t *testing.T) {
 		t.Error(info.Mode())
 	}
 	for own, want := range map[string]string{"0.2.0": "", "0.3.0": "", "dev": "", "0.2.0-beta.1": "0.2.0"} {
-		if _, v, _ := pick(dir, own, m.root); v != want {
+		if _, v, _ := pick(dir, own, m.root, false); v != want {
 			t.Errorf("%s hands over to %q", own, v)
 		}
 	}
 	// Somebody has changed the program or the version of the folder.
 	os.Rename(filepath.Join(dir, folder, "0.2.0"), filepath.Join(dir, folder, "9.0.0"))
-	if _, v, _ := pick(dir, "0.1.0", m.root); v != "" {
+	if _, v, _ := pick(dir, "0.1.0", m.root, true); v != "" {
 		t.Error("runs under another name")
 	}
 	os.Rename(filepath.Join(dir, folder, "9.0.0"), filepath.Join(dir, folder, "0.2.0"))
 	os.WriteFile(path, []byte("evil program"), 0o700)
-	if _, v, _ := pick(dir, "0.1.0", m.root); v != "" {
+	if _, v, _ := pick(dir, "0.1.0", m.root, true); v != "" {
 		t.Error("runs although it was changed")
 	}
 }
@@ -134,27 +134,45 @@ func TestTrial(t *testing.T) {
 		}
 	}
 	put("0.2.0")
-	Try(dir, "0.2.0")
 	if err := Prove(dir, "0.2.0"); err != nil {
 		t.Fatal(err)
 	}
 	put("0.3.0")
 	for range 2 {
-		if _, v, failed := pick(dir, "0.1.0", m.root); v != "0.3.0" || failed {
+		if _, v, failed := pick(dir, "0.1.0", m.root, true); v != "0.3.0" || failed {
 			t.Fatal(v, failed)
 		}
-		Try(dir, "0.3.0")
 	}
-	// It has been started twice and never got far.
-	if _, v, failed := pick(dir, "0.1.0", m.root); v != "0.2.0" || !failed || !Failed(dir, "0.3.0") || Installed(dir, "0.3.0") {
+	// It has been started twice. A command beside it follows it and does not judge.
+	if _, v, failed := pick(dir, "0.1.0", m.root, false); v != "0.3.0" || failed || Failed(dir, "0.3.0") {
+		t.Fatal(v, failed)
+	}
+	// It never got far.
+	if _, v, failed := pick(dir, "0.1.0", m.root, true); v != "0.2.0" || !failed || !Failed(dir, "0.3.0") || Installed(dir, "0.3.0") {
 		t.Fatal(v, failed)
 	}
 	put("0.4.0")
 	Prove(dir, "0.4.0")
-	if got := strings.Join(versions(dir), " "); got != "0.4.0 0.3.0" {
+	if got := strings.Join(versions(dir), " "); got != "0.4.0 0.2.0" {
 		t.Error(got)
 	}
-	Tidy(dir, "0.4.0")
+	// The way back on purpose.
+	if there, err := Reject(dir, "0.4.0"); !there || err != nil {
+		t.Fatal(there, err)
+	}
+	if _, v, failed := pick(dir, "0.1.0", m.root, true); v != "0.2.0" || !failed {
+		t.Error(v, failed)
+	}
+	if there, _ := Reject(dir, "0.1.0"); there {
+		t.Error("the version of the image cannot be put aside")
+	}
+	// Where a start cannot be counted, nothing new begins.
+	put("0.5.0")
+	os.Mkdir(at(dir, "0.5.0", trial), 0o700)
+	if _, v, failed := pick(dir, "0.1.0", m.root, true); v != "0.2.0" || !failed {
+		t.Error(v, failed)
+	}
+	Tidy(dir, "0.5.0")
 	if got := versions(dir); len(got) != 0 {
 		t.Error("the image has overtaken them", got)
 	}

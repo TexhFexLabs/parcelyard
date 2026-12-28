@@ -441,7 +441,7 @@ func (g *guided) proxy(ctx context.Context, wish map[string]any) error {
 	}
 	g.Gap()
 	g.Say("Now your proxy needs its configuration. Run this in the folder of Parcelyard. It writes a file that holds a secret, so keep it private:")
-	g.Line("docker compose exec -T parcelyard parcelyard connect template > parcelyard." + map[string]string{"caddy": "caddy", "nginx": "conf", "traefik": "yaml"}[kinds[i]])
+	g.Line("(umask 077; docker compose exec -T parcelyard parcelyard connect template > parcelyard." + map[string]string{"caddy": "caddy", "nginx": "conf", "traefik": "yaml"}[kinds[i]] + ")")
 	g.Hint("If the proxy runs in a container, add --target parcelyard:8081 and put it into the network parcelyard_default.")
 	g.Gap()
 	g.Say("Put it into your proxy and reload it. Then look whether everything works:")

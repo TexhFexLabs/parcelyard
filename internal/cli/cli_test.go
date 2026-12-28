@@ -88,7 +88,7 @@ func TestPushResumes(t *testing.T) {
 		})
 	})
 	ts.Start()
-	share, err := st.CreateShare(context.Background(), "", "Spiel")
+	share, err := st.CreateShare(context.Background(), "", "Game")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,17 +101,17 @@ func TestPushResumes(t *testing.T) {
 
 	data := make([]byte, 12<<20+99)
 	rand.NewChaCha8([32]byte{7}).Read(data)
-	path := filepath.Join(t.TempDir(), "Spiel-win64.zip")
+	path := filepath.Join(t.TempDir(), "Game-win64.zip")
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	args := []string{path, "--share", "Spiel", "--version=1.2", "--notes", "Neu"}
+	args := []string{path, "--share", "Game", "--version=1.2", "--notes", "New"}
 	if err := Push(ctx, args, io.Discard, io.Discard); err == nil || !strings.Contains(err.Error(), "stopped") {
-		t.Fatalf("Unterbrochen: %v", err)
+		t.Fatalf("interrupted: %v", err)
 	}
 	open, err := st.Uploads(context.Background(), "open")
 	if err != nil || len(open) != 1 || len(open[0].Parts) == 0 {
-		t.Fatalf("Es blieb nichts zum Fortsetzen: %+v %v", open, err)
+		t.Fatalf("nothing was left to resume: %+v %v", open, err)
 	}
 	had := int64(len(open[0].Parts))
 	parts.Store(100)
@@ -123,28 +123,28 @@ func TestPushResumes(t *testing.T) {
 	sent := int64(0)
 	again.Range(func(any, any) bool { sent++; return true })
 	if sent > 13-had || sent < 13-had-parallel {
-		t.Fatalf("%d Teile gesendet, %d waren schon da", sent, had)
+		t.Fatalf("%d parts sent, %d were already there", sent, had)
 	}
-	sh, err := st.ShareByName(context.Background(), "", "spiel")
+	sh, err := st.ShareByName(context.Background(), "", "game")
 	if err != nil {
 		t.Fatal(err)
 	}
 	it := sh.Versions[0].Items[0]
-	if strings.TrimSpace(out.String()) != "http://localhost/s/"+sh.Slug || sh.Latest != "1.2" || sh.Versions[0].Notes != "Neu" || it.Platform != "windows" {
+	if strings.TrimSpace(out.String()) != "http://localhost/s/"+sh.Slug || sh.Latest != "1.2" || sh.Versions[0].Notes != "New" || it.Platform != "windows" {
 		t.Fatalf("%s %+v", out.String(), sh)
 	}
 	if got, err := os.ReadFile(filepath.Join(cfg.DataDir, "blobs", it.FileID[:2], it.FileID)); err != nil || !bytes.Equal(got, data) {
-		t.Fatal("Inhalt weicht ab")
+		t.Fatal("content differs")
 	}
 	// Another share is out of reach, and that is said before anything is sent.
 	parts.Store(500)
-	if err := Push(context.Background(), []string{path, "--share", "Fremd"}, io.Discard, io.Discard); err == nil || !strings.Contains(err.Error(), "not valid") || parts.Load() != 500 {
-		t.Fatalf("Fremde Freigabe: %v", err)
+	if err := Push(context.Background(), []string{path, "--share", "Foreign"}, io.Discard, io.Discard); err == nil || !strings.Contains(err.Error(), "not valid") || parts.Load() != 500 {
+		t.Fatalf("foreign share: %v", err)
 	}
 	// A third time there is nothing left to send.
 	parts.Store(1000)
 	if err := Push(context.Background(), args, io.Discard, &log); err != nil || parts.Load() != 1000 {
-		t.Fatalf("Doppelt gesendet: %d %v", parts.Load()-1000, err)
+		t.Fatalf("sent twice: %d %v", parts.Load()-1000, err)
 	}
 }
 
@@ -153,9 +153,9 @@ func TestParse(t *testing.T) {
 	if err != nil || strings.Join(words, " ") != "a.zip b.zip" || opts["share"] != "X" || opts["version"] != "2" || opts["json"] != "1" {
 		t.Fatalf("%v %v %v", words, opts, err)
 	}
-	for _, bad := range [][]string{{"--share"}, {"--unbekannt", "x"}} {
+	for _, bad := range [][]string{{"--share"}, {"--unknown", "x"}} {
 		if _, _, err := Parse(bad, "share", ""); err == nil {
-			t.Errorf("%v angenommen", bad)
+			t.Errorf("%v accepted", bad)
 		}
 	}
 }

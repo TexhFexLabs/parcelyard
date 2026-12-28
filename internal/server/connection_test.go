@@ -86,16 +86,16 @@ func TestR2FromTheSettings(t *testing.T) {
 		o.Stop, o.R2Transport = func() { stops.Add(1) }, ts.Client().Transport
 	})
 	a := r.admin()
-	in := map[string]any{"endpoint": ts.URL + "/", "bucket": "halde", "keyId": "wrong", "secret": "geheim", "maxGB": 9, "minMB": 50}
+	in := map[string]any{"endpoint": ts.URL + "/", "bucket": "bucket", "keyId": "wrong", "secret": "secret", "maxGB": 9, "minMB": 50}
 	a.want(422, "PUT", "/api/admin/r2", in, nil)
-	in["keyId"] = "kennung"
+	in["keyId"] = "key-id"
 	a.want(202, "PUT", "/api/admin/r2", in, nil)
-	if got := r.srv.settings.Get().R2; got == nil || got.Secret != "geheim" || len(b.objects) != 1 {
+	if got := r.srv.settings.Get().R2; got == nil || got.Secret != "secret" || len(b.objects) != 1 {
 		t.Fatalf("%+v %v", got, b.objects)
 	}
 	in["secret"], in["maxGB"] = "", 5 // it is never shown, so it does not have to be entered again
 	a.want(202, "PUT", "/api/admin/r2", in, nil)
-	if got := r.srv.settings.Get().R2; got.Secret != "geheim" || got.MaxGB != 5 {
+	if got := r.srv.settings.Get().R2; got.Secret != "secret" || got.MaxGB != 5 {
 		t.Errorf("%+v", got)
 	}
 	a.want(202, "DELETE", "/api/admin/r2", nil, nil)

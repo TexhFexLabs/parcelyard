@@ -39,8 +39,8 @@ describe('clock', () => {
 });
 
 describe('names', () => {
-  it('lose their ending', () => expect(['a.b.mp3', '.mp3', 'ohne', 'Folge 1.5 Teil zwei'].map(titleOf)).toEqual(['a.b', '.mp3', 'ohne', 'Folge 1.5 Teil zwei']));
-  it('tell the format', () => expect(['a.mp3', 'ohne'].map(endingOf)).toEqual(['MP3', '']));
+  it('lose their ending', () => expect(['a.b.mp3', '.mp3', 'none', 'Episode 1.5 part two'].map(titleOf)).toEqual(['a.b', '.mp3', 'none', 'Episode 1.5 part two']));
+  it('tell the format', () => expect(['a.mp3', 'none'].map(endingOf)).toEqual(['MP3', '']));
   it('know what no browser plays', () => expect(['a.MKV', 'b.avi', 'c.mp4', 'd.mp3', 'e.ts'].map(isForeignMedia)).toEqual([true, true, false, false, false]));
   it('only ask for waveforms that can exist', () => {
     const of = (name: string) => trackOf({ id: 'x', name, size: 1 }, '/f/', '/d').wave;

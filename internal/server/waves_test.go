@@ -93,23 +93,23 @@ func TestWaves(t *testing.T) {
 	a := r.admin()
 	cut := asWAV(1, 16, 2, 4)
 	for name, data := range map[string][]byte{
-		"acht.wav": asWAV(1, 8, 1, 4), "sechzehn.WAV": asWAV(1, 16, 2, 4), "vierundzwanzig.wav": asWAV(1, 24, 2, 4), "komma.wav": asWAV(3, 32, 1, 4),
-		"ohne-laenge.wav": bytes.Replace(cut, append([]byte("data"), cut[len(cut)-4*8000*4-4:len(cut)-4*8000*4]...), []byte("data\xFF\xFF\xFF\xFF"), 1),
-		"lied.mp3":        asMP3(800), "stoerung.mp3": slices.Concat(noise(3000), asMP3(400), noise(500), asMP3(0), []byte("TAG")), "eigentlich-wav.mp3": asWAV(1, 16, 1, 4),
+		"eight.wav": asWAV(1, 8, 1, 4), "sixteen.WAV": asWAV(1, 16, 2, 4), "twentyfour.wav": asWAV(1, 24, 2, 4), "float.wav": asWAV(3, 32, 1, 4),
+		"no-length.wav": bytes.Replace(cut, append([]byte("data"), cut[len(cut)-4*8000*4-4:len(cut)-4*8000*4]...), []byte("data\xFF\xFF\xFF\xFF"), 1),
+		"song.mp3":      asMP3(800), "glitch.mp3": slices.Concat(noise(3000), asMP3(400), noise(500), asMP3(0), []byte("TAG")), "actually-wav.mp3": asWAV(1, 16, 1, 4),
 	} {
 		code, got := a.wave("/api/admin/files/" + a.upload(name, data))
 		if code != 200 || len(got) != waveBars {
 			t.Errorf("%s: %d %.80s", name, code, got)
 			continue
 		}
-		if name == "stoerung.mp3" {
+		if name == "glitch.mp3" {
 			continue
 		}
 		if silent, quiet, loud := got[20], got[75], got[150]; silent != 0 || quiet < 15 || quiet > 90 || loud < 240 {
 			t.Errorf("%s: %v", name, got)
 		}
 	}
-	if code, _ := a.wave("/api/admin/files/" + a.upload("lied.flac", asMP3(100))); code != 404 {
+	if code, _ := a.wave("/api/admin/files/" + a.upload("song.flac", asMP3(100))); code != 404 {
 		t.Errorf("FLAC: %d", code)
 	}
 }
@@ -128,9 +128,9 @@ func TestBadRecordingsDoNoHarm(t *testing.T) {
 	}
 	const format = 12 + 12 + 8
 	for name, data := range map[string][]byte{
-		"leer.mp3": {}, "leer.wav": {}, "kurz.wav": []byte("RIFF\x00\x00\x00\x00WAVE"), "rauschen.mp3": noise(3 << 20), "nullen.mp3": make([]byte, 3<<20), "einsen.mp3": bytes.Repeat([]byte{0xFF}, 1<<20),
-		"luege.mp3": liar, "wenig.mp3": asMP3(3), "teile.wav": parts, "riesig.wav": append([]byte("RIFF\x00\x00\x00\x00WAVEjunk"), le.AppendUint32(nil, 1<<32-2)...),
-		"keine-kanaele.wav": change(format+2, 0, 0), "kein-block.wav": change(format+12, 0, 0), "adpcm.wav": change(format, 2), "null-bits.wav": change(format+14, 0, 0),
+		"empty.mp3": {}, "empty.wav": {}, "short.wav": []byte("RIFF\x00\x00\x00\x00WAVE"), "noise.mp3": noise(3 << 20), "zeros.mp3": make([]byte, 3<<20), "ones.mp3": bytes.Repeat([]byte{0xFF}, 1<<20),
+		"lie.mp3": liar, "few.mp3": asMP3(3), "parts.wav": parts, "huge.wav": append([]byte("RIFF\x00\x00\x00\x00WAVEjunk"), le.AppendUint32(nil, 1<<32-2)...),
+		"no-channels.wav": change(format+2, 0, 0), "no-block.wav": change(format+12, 0, 0), "adpcm.wav": change(format, 2), "zero-bits.wav": change(format+14, 0, 0),
 	} {
 		id := a.upload(name, data)
 		began := time.Now()
@@ -141,7 +141,7 @@ func TestBadRecordingsDoNoHarm(t *testing.T) {
 			t.Errorf("%s: %s", name, took)
 		}
 		if info, err := os.Stat(r.srv.wavePath(id)); err != nil || info.Size() != 0 {
-			t.Errorf("%s: nicht gemerkt: %v", name, err)
+			t.Errorf("%s: not remembered: %v", name, err)
 		}
 	}
 	// Floats that are no numbers.
@@ -150,7 +150,7 @@ func TestBadRecordingsDoNoHarm(t *testing.T) {
 		le.PutUint32(nan[i:], 0x7FC00000)
 	}
 	if code, _ := a.wave("/api/admin/files/" + a.upload("nan.wav", nan)); code != 200 {
-		t.Errorf("Keine Zahlen: %d", code)
+		t.Errorf("not numbers: %d", code)
 	}
 }
 
@@ -163,17 +163,17 @@ func TestWaveGoesWithTheFile(t *testing.T) {
 	a.wave("/api/admin/files/" + two)
 	r.srv.tidyFound(context.Background())
 	if !exists(r.srv.wavePath(one)) || !exists(r.srv.wavePath(two)) {
-		t.Fatal("Aufräumen nimmt, was noch gebraucht wird")
+		t.Fatal("tidying takes what is still needed")
 	}
 	a.want(204, "DELETE", "/api/admin/files/"+one, nil, nil)
 	a.want(204, "DELETE", "/api/admin/trash/"+one, nil, nil)
 	if exists(r.srv.wavePath(one)) {
-		t.Fatal("Die Wellenform hat die Datei überlebt")
+		t.Fatal("the waveform outlived the file")
 	}
 	os.WriteFile(r.srv.wavePath(one), []byte("x"), 0o600)
 	r.srv.tidyFound(context.Background())
 	if exists(r.srv.wavePath(one)) || !exists(r.srv.wavePath(two)) {
-		t.Fatal("Aufräumen hat das Falsche getan")
+		t.Fatal("tidying did the wrong thing")
 	}
 }
 
@@ -182,49 +182,49 @@ func TestVisitorsPlay(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	root, beside := a.folder(nil, "Folgen"), a.folder(nil, "Privat")
+	root, beside := a.folder(nil, "Episodes"), a.folder(nil, "Private")
 	in, out := a.uploadTo(root, "1.mp3", asMP3(200)), a.uploadTo(beside, "2.mp3", asMP3(200))
 	open := a.shareFolder("folder", "Podcast", root, nil)
-	closed := a.shareFolder("folder", "Geheim", root, map[string]any{"password": "ein gutes Passwort"})
-	few := a.shareFolder("folder", "Wenige", root, map[string]any{"maxDownloads": 3})
+	closed := a.shareFolder("folder", "Secret", root, map[string]any{"password": "a good password"})
+	few := a.shareFolder("folder", "Few", root, map[string]any{"maxDownloads": 3})
 	v := r.visitor()
 	base := func(slug, id string) string { return "/api/share/" + slug + "/files/" + id }
 	for _, x := range []struct {
 		what, path string
 		status     int
 	}{
-		{"nebenan", base(open.Slug, out), 404}, {"mit Höchstzahl", base(few.Slug, in), 404}, {"ohne Passwort", base(closed.Slug, in), 401},
+		{"next door", base(open.Slug, out), 404}, {"with a limit", base(few.Slug, in), 404}, {"without password", base(closed.Slug, in), 401},
 	} {
 		if code, _ := v.wave(x.path); code != x.status {
-			t.Errorf("Wellenform %s: %d statt %d", x.what, code, x.status)
+			t.Errorf("waveform %s: %d instead of %d", x.what, code, x.status)
 		}
 	}
 	if exists(r.srv.wavePath(in)) || exists(r.srv.wavePath(out)) {
-		t.Error("Gerechnet, bevor der Link geprüft war")
+		t.Error("computed before the link was checked")
 	}
 	if code, got := v.wave(base(open.Slug, in)); code != 200 || len(got) != waveBars {
-		t.Errorf("Wellenform: %d", code)
+		t.Errorf("waveform: %d", code)
 	}
 
 	// Chromecast fetches by itself, but only what needs no password.
 	for range 3 {
 		res, raw := v.get(base(open.Slug, in)+"/preview", map[string]string{"Range": "bytes=100-299"})
 		if res.StatusCode != 206 || len(raw) != 200 || res.Header.Get("Cross-Origin-Resource-Policy") != "cross-origin" || !strings.HasPrefix(res.Header.Get("Content-Security-Policy"), "sandbox") {
-			t.Fatalf("Abspielen: %d, %d Bytes, %v", res.StatusCode, len(raw), res.Header)
+			t.Fatalf("playing: %d, %d bytes, %v", res.StatusCode, len(raw), res.Header)
 		}
 	}
-	if code := v.unlock(closed.Slug, "ein gutes Passwort"); code != 204 {
+	if code := v.unlock(closed.Slug, "a good password"); code != 204 {
 		t.Fatal(code)
 	}
 	if res, _ := v.get(base(closed.Slug, in)+"/preview", nil); res.StatusCode != 200 || res.Header.Get("Cross-Origin-Resource-Policy") != "same-origin" {
-		t.Errorf("Mit Passwort: %d %q", res.StatusCode, res.Header.Get("Cross-Origin-Resource-Policy"))
+		t.Errorf("with password: %d %q", res.StatusCode, res.Header.Get("Cross-Origin-Resource-Policy"))
 	}
 	var page struct{ Protected bool }
 	if v.want(200, "GET", "/api/share/"+closed.Slug, nil, &page); !page.Protected {
-		t.Error("Die Seite weiß nichts vom Passwort")
+		t.Error("the page does not know about the password")
 	}
 	var sh testShare
 	if a.want(200, "GET", "/api/admin/shares/"+open.ID, nil, &sh); sh.DownloadCount != 0 {
-		t.Errorf("Abspielen zählt als %d Downloads", sh.DownloadCount)
+		t.Errorf("playing counts as %d downloads", sh.DownloadCount)
 	}
 }

@@ -1,10 +1,10 @@
 # Parcelyard
 
-A file server with share pages. Overview: `README.md`. Running it: `docs/setup.md`. Inside: `docs/architecture.md`.
+A file server with share pages. Overview: `README.md`. Running it: `docs/guide/en/` (the website is built from it, `docs/guide/de/` is the same in German, always change both). Inside: `docs/architecture.md`.
 
 ## Setting it up for somebody
 
-Everything can be done from a terminal. All commands run in the folder of this repository, on the machine that is to be the server.
+Everything can be done from a terminal. All commands run on the machine that is to be the server, in the folder of Parcelyard: `~/parcelyard`, or this repository.
 
 **Ask first**, unless it has been said:
 1. Which way: only at home, Cloudflare Tunnel, Tailscale, or a proxy that is already there?
@@ -14,7 +14,7 @@ Everything can be done from a terminal. All commands run in the folder of this r
 **Then:**
 
 ```bash
-./install.sh
+curl -fsSL https://parcelyard.dev/install.sh | sh     # or ./install.sh in this repository, --build to build it here
 ```
 
 Without a terminal, as you run it, it asks nothing, prints one line for each step and a one-time link at the end. Details are in `install.log`. Give the link to the person: **they choose the password, not you.** Do not wait for that, the next steps work before. The link is valid for one hour, `docker compose exec parcelyard parcelyard setup` prints a new one.
@@ -23,7 +23,7 @@ Without a terminal, as you run it, it asks nothing, prints one line for each ste
 P="docker compose exec -T parcelyard parcelyard"
 $P connect home
 $P connect tailscale          # prints a link for the person, then waits
-$P connect proxy --kind caddy --shares files.example.org --admin files-admin.example.org > parcelyard.caddy
+(umask 077; $P connect proxy --kind caddy --shares files.example.org --admin files-admin.example.org > parcelyard.caddy)
 $P connect status
 ```
 
@@ -46,12 +46,12 @@ $P connect status
 - write passwords, tokens, share links or links for devices into files, logs or commits
 - run `reset` or `uninstall` without a clear request. Both delete all files for good
 
-If something fails, look at `docker compose logs --tail 50 parcelyard` and the table at the end of `docs/setup.md`.
+If something fails, look at `docker compose logs --tail 50 parcelyard` and `docs/guide/en/help.md`.
 
 ## Changing the code
 
 - Questions in the terminal are in `internal/tui`, the assistant with them in `cmd/parcelyard/guide.go`. It asks the same as `web/src/app/pages/welcome.ts`, change both together. Everything has to work without a terminal as well, with options and without a question.
-- `install.sh` counts progress from the output of the build. New steps in the `Dockerfile` have to fit `look` and `expect` there.
+- `deploy/build.sh` counts progress from the output of the build. New steps in the `Dockerfile` have to fit `look` and `expect` there.
 - `make test` checks everything. Changes to the proxy templates also need `PARCELYARD_TEST_PROXIES=1 go test ./internal/server -run RealProxies`, which starts real Caddy, nginx and Traefik in Docker.
 - `internal/ui/dist` is built and not in git. After changes in `web/` run `make ui` first, otherwise Go embeds the old interface.
 - **Doors:** where a request comes from is decided only by the listener it arrived at (`internal/server/door.go`), never by a header or an address. Whatever a proxy or Cloudflare vouches for is only believed at their door.
@@ -64,4 +64,6 @@ If something fails, look at `docker compose logs --tail 50 parcelyard` and the t
 - Upload keys see only their own: new routes with the level `uploadKey` have to ask `mine` or `mayPublish`.
 - Texts of the interface are in `web/src/app/core/texts.ts`, always German and English. New messages of the server also go into `server-messages.ts`, a test checks that. Colours only through the variables in `web/src/styles.scss`.
 - Never write visitor addresses, share links or keys into logs.
+- Updates: `internal/update` accepts only what the built-in main key has vouched for. Never make it accept more, not even for a test, and never write down where the keys are.
+- Every sign next to a word (`py-info`) has its text under `tips` in `texts.ts`. Add one where somebody could ask "what does that mean?", not everywhere.
 - Nothing private in here: no real domains, server names or people. Examples use `example.org`.

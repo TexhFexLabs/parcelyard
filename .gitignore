@@ -6,3 +6,7 @@
 !/internal/ui/dist/.gitkeep
 .env
 .DS_Store
+# These hold the secret of the proxy.
+/parcelyard.caddy
+/parcelyard.conf
+/parcelyard.yaml

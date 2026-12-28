@@ -25,7 +25,7 @@ import (
 	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
-const testPassword = "ein langes Testpasswort"
+const testPassword = "a long test password"
 
 type rig struct {
 	t      *testing.T
@@ -157,7 +157,7 @@ func (v *visitor) want(status int, method, path string, in, out any) {
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(res.Body)
 	if res.StatusCode != status {
-		v.rig.t.Fatalf("%s %s: %d statt %d: %s", method, path, res.StatusCode, status, raw)
+		v.rig.t.Fatalf("%s %s: %d instead of %d: %s", method, path, res.StatusCode, status, raw)
 	}
 	if out != nil {
 		if err := json.Unmarshal(raw, out); err != nil {
@@ -209,7 +209,7 @@ func (v *visitor) waitUpload(id string) store.Upload {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	v.rig.t.Fatal("Upload wird nicht fertig")
+	v.rig.t.Fatal("the upload does not finish")
 	return store.Upload{}
 }
 
@@ -219,7 +219,7 @@ func (v *visitor) upload(name string, data []byte) string {
 	v.want(200, "POST", "/api/admin/uploads", map[string]any{"name": name, "size": len(data)}, &u)
 	for i := range int(u.PartCount()) {
 		if code := v.putPart(u.ID, i, part(data, i), sum(part(data, i))); code != 200 {
-			v.rig.t.Fatalf("Teil %d: %d", i, code)
+			v.rig.t.Fatalf("part %d: %d", i, code)
 		}
 	}
 	v.want(202, "POST", "/api/admin/uploads/"+u.ID+"/complete", map[string]any{"sha256": sum(data)}, nil)
@@ -263,16 +263,16 @@ func (v *visitor) share(name string, rules map[string]any, files ...string) test
 func (v *visitor) guessUntilRefused(path string, free int) {
 	v.rig.t.Helper()
 	for n := range free + 6 {
-		res := v.request("POST", path, strings.NewReader(`{"password":"falsch"}`), map[string]string{"Content-Type": "application/json"})
+		res := v.request("POST", path, strings.NewReader(`{"password":"wrong"}`), map[string]string{"Content-Type": "application/json"})
 		res.Body.Close()
 		if res.StatusCode == 429 && n >= free {
 			return
 		}
 		if res.StatusCode != 403 {
-			v.rig.t.Fatalf("Versuch %d: %d", n+1, res.StatusCode)
+			v.rig.t.Fatalf("try %d: %d", n+1, res.StatusCode)
 		}
 	}
-	v.rig.t.Fatal("Raten wird nicht gebremst")
+	v.rig.t.Fatal("guessing is not throttled")
 }
 
 func jsonOf(v any) ([]byte, error) { return json.Marshal(v) }

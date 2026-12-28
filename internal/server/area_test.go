@@ -33,7 +33,7 @@ func (r *rig) member(admin *visitor, name, role string, quota int64) (*visitor, 
 	return v, u
 }
 
-func passwordOf(name string) string { return "langes Passwort von " + name }
+func passwordOf(name string) string { return "long password of " + name }
 
 // world is one of everything that an account can have.
 type world struct {
@@ -53,7 +53,7 @@ func (r *rig) world(v *visitor, who string) *world {
 	r.t.Helper()
 	w := &world{who: who}
 	name := func(what string) string {
-		n := what + " von " + who
+		n := what + " of " + who
 		w.names = append(w.names, n)
 		return n
 	}
@@ -64,33 +64,33 @@ func (r *rig) world(v *visitor, who string) *world {
 		v.want(200, "POST", "/api/admin"+path, in, &id)
 		return id.ID
 	}
-	w.folder = make("/folders", map[string]any{"name": name("Ordner")})
-	w.below = make("/folders", map[string]any{"parent": w.folder, "name": name("Unterordner")})
-	old, now := []byte("alter Inhalt von "+who), []byte("neuer Inhalt von "+who)
+	w.folder = make("/folders", map[string]any{"name": name("folder")})
+	w.below = make("/folders", map[string]any{"parent": w.folder, "name": name("subfolder")})
+	old, now := []byte("old content of "+who), []byte("new content of "+who)
 	w.sha = sum(now)
-	w.earlier = v.put(w.folder, name("Datei")+".txt", old, false)
-	w.file = v.put(w.folder, "Datei von "+who+".txt", now, true)
-	w.trashed = v.put(w.folder, name("Müll")+".txt", []byte("Müll von "+who), false)
+	w.earlier = v.put(w.folder, name("file")+".txt", old, false)
+	w.file = v.put(w.folder, "file of "+who+".txt", now, true)
+	w.trashed = v.put(w.folder, name("rubbish")+".txt", []byte("rubbish of "+who), false)
 	v.want(204, "DELETE", "/api/admin/files/"+w.trashed, nil, nil)
-	w.tag = make("/tags", map[string]any{"name": name("Schlagwort"), "color": "red"})
+	w.tag = make("/tags", map[string]any{"name": name("tag"), "color": "red"})
 	v.want(204, "POST", "/api/admin/files/tags", map[string]any{"files": []string{w.file}, "add": []string{w.tag}}, nil)
-	sh := v.share(name("Freigabe"), nil, w.file)
+	sh := v.share(name("share"), nil, w.file)
 	w.share, w.slug, w.version, w.item = sh.ID, sh.Slug, sh.Versions[0].ID, sh.Versions[0].Items[0].ID
 	v.request("PUT", "/api/admin/shares/"+w.share+"/cover", strings.NewReader("\x89PNG\r\n\x1a\n"), nil).Body.Close()
 	var full struct{ Links []struct{ ID string } }
-	v.want(200, "POST", "/api/admin/shares/"+w.share+"/links", map[string]any{"name": name("Link")}, &full)
+	v.want(200, "POST", "/api/admin/shares/"+w.share+"/links", map[string]any{"name": name("link")}, &full)
 	w.link = full.Links[1].ID
-	w.folderShare = make("/shares", map[string]any{"name": name("Ordnerfreigabe"), "kind": "folder", "folder": w.folder})
+	w.folderShare = make("/shares", map[string]any{"name": name("folder share"), "kind": "folder", "folder": w.folder})
 	w.slug2 = id.Slug
-	w.request = make("/shares", map[string]any{"name": name("Anfrage"), "kind": "request", "folder": w.below})
-	w.upload = make("/uploads", map[string]any{"folder": w.folder, "name": name("Halbes"), "size": 5})
+	w.request = make("/shares", map[string]any{"name": name("request"), "kind": "request", "folder": w.below})
+	w.upload = make("/uploads", map[string]any{"folder": w.folder, "name": name("half"), "size": 5})
 	var key struct {
 		Secret string
 		Key    struct{ ID string }
 	}
-	v.want(200, "POST", "/api/admin/keys", map[string]any{"name": name("Schlüssel"), "scope": "full"}, &key)
+	v.want(200, "POST", "/api/admin/keys", map[string]any{"name": name("key"), "scope": "full"}, &key)
 	w.key, w.secret = key.Key.ID, key.Secret
-	v.want(200, "POST", "/api/admin/keys", map[string]any{"name": name("Upload-Schlüssel"), "scope": "upload", "shares": []string{w.share}}, &key)
+	v.want(200, "POST", "/api/admin/keys", map[string]any{"name": name("upload key"), "scope": "upload", "shares": []string{w.share}}, &key)
 	w.uploadKey = key.Secret
 	return w
 }
@@ -98,7 +98,7 @@ func (r *rig) world(v *visitor, who string) *world {
 // nowhere is a world of ids that do not exist.
 func nowhere() *world {
 	n := store.NewID
-	return &world{who: "niemand", folder: n(), below: n(), file: n(), sha: sum([]byte(n())), share: n(), slug: n(), version: n(), item: n(), link: n(), folderShare: n(), request: n(),
+	return &world{who: "nobody", folder: n(), below: n(), file: n(), sha: sum([]byte(n())), share: n(), slug: n(), version: n(), item: n(), link: n(), folderShare: n(), request: n(),
 		slug2: n(), tag: n(), trashed: n(), earlier: n(), upload: n(), key: n(), passkey: n()}
 }
 
@@ -118,7 +118,7 @@ func (v *visitor) sendAll(u *store.Upload, data []byte) {
 	v.rig.t.Helper()
 	for i := range int(u.PartCount()) {
 		if code := v.putPart(u.ID, i, part(data, i), ""); code != 200 {
-			v.rig.t.Fatalf("Teil %d: %d", i, code)
+			v.rig.t.Fatalf("part %d: %d", i, code)
 		}
 	}
 	v.want(202, "POST", "/api/admin/uploads/"+u.ID+"/complete", map[string]any{}, nil)
@@ -135,7 +135,7 @@ func (r *rig) seen(v *visitor, w *world) string {
 		"/trash", "/tags", "/uploads", "/shares/" + w.share, "/shares/" + w.folderShare, "/shares/" + w.request, "/shares", "/folders", "/stats", "/account"} {
 		res, raw := v.get("/api/admin"+path, nil)
 		if res.StatusCode != 200 {
-			r.t.Fatalf("%s sieht %s nicht mehr: %d %s", w.who, path, res.StatusCode, raw)
+			r.t.Fatalf("%s no longer sees %s: %d %s", w.who, path, res.StatusCode, raw)
 		}
 		out.Write(raw)
 	}
@@ -173,21 +173,21 @@ func says(v any) func(*world) any          { return func(*world) any { return v 
 // probes has every management route. 403 stands for those that are only for the admin.
 var probes = map[string]probe{
 	"GET /status":                        {want: 200},
-	"POST /setup":                        {want: 403, body: says(obj{"code": "falsch", "password": testPassword})},
-	"POST /login":                        {want: 403, body: says(obj{"name": "gibtesnicht", "password": "falsch"})},
+	"POST /setup":                        {want: 403, body: says(obj{"code": "wrong", "password": testPassword})},
+	"POST /login":                        {want: 403, body: says(obj{"name": "missing", "password": "wrong"})},
 	"POST /login/passkey/begin":          {want: 200},
 	"POST /login/passkey/finish":         {want: 403, body: says(obj{"credential": obj{}})},
 	"POST /logout":                       {want: 204},
-	"POST /invite":                       {want: 403, body: says(obj{"code": "falsch"})},
-	"POST /invite/accept":                {want: 403, body: says(obj{"code": "falsch", "password": testPassword})},
-	"POST /invite/passkey/begin":         {want: 403, body: says(obj{"code": "falsch"})},
-	"POST /invite/passkey/finish":        {want: 403, body: says(obj{"code": "falsch", "name": "x", "credential": obj{}})},
+	"POST /invite":                       {want: 403, body: says(obj{"code": "wrong"})},
+	"POST /invite/accept":                {want: 403, body: says(obj{"code": "wrong", "password": testPassword})},
+	"POST /invite/passkey/begin":         {want: 403, body: says(obj{"code": "wrong"})},
+	"POST /invite/passkey/finish":        {want: 403, body: says(obj{"code": "wrong", "name": "x", "credential": obj{}})},
 	"GET /account":                       {want: 200},
-	"PUT /password":                      {want: 403, body: says(obj{"current": "falsch", "password": "ein anderes langes Passwort"})},
+	"PUT /password":                      {want: 403, body: says(obj{"current": "wrong", "password": "another long password"})},
 	"DELETE /sessions":                   {want: 204},
 	"POST /passkeys/begin":               {want: 200},
 	"POST /passkeys/finish":              {want: 403, body: says(obj{"name": "x", "credential": obj{}})},
-	"DELETE /passkeys/{id}":              {want: 404, path: func(w *world) string { return "/passkeys/" + cmp.Or(w.passkey, "keiner") }},
+	"DELETE /passkeys/{id}":              {want: 404, path: func(w *world) string { return "/passkeys/" + cmp.Or(w.passkey, "none") }},
 	"POST /keys":                         {want: 404, body: func(w *world) any { return obj{"name": "x", "scope": "upload", "shares": []string{w.share}} }},
 	"DELETE /keys/{id}":                  {want: 404, path: at("/keys/{}", aKey)},
 	"GET /system":                        {want: 200},
@@ -227,7 +227,7 @@ var probes = map[string]probe{
 	"POST /devices/{id}/block":           {want: 403, path: just("/devices/x/block")},
 	"DELETE /devices/{id}":               {want: 403, path: just("/devices/x")},
 	"GET /users":                         {want: 403},
-	"POST /users":                        {want: 403, body: says(obj{"name": "neu", "role": "member", "quota": 1})},
+	"POST /users":                        {want: 403, body: says(obj{"name": "new", "role": "member", "quota": 1})},
 	"PATCH /users/{id}":                  {want: 403, path: just("/users/x"), body: says(obj{"quota": 1})},
 	"DELETE /users/{id}":                 {want: 403, path: just("/users/x?files=keep")},
 	"POST /users/{id}/invite":            {want: 403, path: just("/users/x/invite")},
@@ -239,7 +239,7 @@ var probes = map[string]probe{
 	"GET /files/{id}/preview":            {want: 404, path: at("/files/{}/preview", aFile)},
 	"GET /files/{id}/thumb":              {want: 404, path: at("/files/{}/thumb", aFile)},
 	"GET /files/{id}/wave":               {want: 404, path: at("/files/{}/wave", aFile)},
-	"PATCH /files/{id}":                  {want: 404, path: at("/files/{}", aFile), body: says(obj{"name": "gestohlen", "move": true})},
+	"PATCH /files/{id}":                  {want: 404, path: at("/files/{}", aFile), body: says(obj{"name": "stolen", "move": true})},
 	"PUT /files/{id}/storage":            {want: 403, path: at("/files/{}/storage", aFile), body: says(obj{"storage": "server"})},
 	"PUT /storage":                       {want: 403, body: says(obj{"storage": "server"})},
 	"PUT /volume":                        {want: 403, body: says(obj{"volume": "server"})},
@@ -257,24 +257,24 @@ var probes = map[string]probe{
 	"POST /files/tags":                   {want: 404, body: func(w *world) any { return obj{"files": []string{w.file}, "add": []string{w.tag}} }},
 	"GET /search":                        {want: 200, path: func(w *world) string { return "/search?q=" + w.who + "&tag=" + w.tag }},
 	"GET /tags":                          {want: 200},
-	"POST /tags":                         {want: 200, body: func(w *world) any { return obj{"name": "Schlagwort von " + w.who} }, names: true},
-	"PUT /tags/{id}":                     {want: 404, path: at("/tags/{}", aTag), body: says(obj{"name": "gestohlen"})},
+	"POST /tags":                         {want: 200, body: func(w *world) any { return obj{"name": "tag of " + w.who} }, names: true},
+	"PUT /tags/{id}":                     {want: 404, path: at("/tags/{}", aTag), body: says(obj{"name": "stolen"})},
 	"DELETE /tags/{id}":                  {want: 404, path: at("/tags/{}", aTag)},
 	"GET /folders":                       {want: 200, path: at("/folders?parent={}", aFolder)},
-	"POST /folders":                      {want: 404, body: func(w *world) any { return obj{"parent": w.folder, "name": "eingeschlichen"} }},
-	"POST /folders/ensure":               {want: 404, body: func(w *world) any { return obj{"parent": w.folder, "path": []string{"eingeschlichen"}} }},
-	"PATCH /folders/{id}":                {want: 404, path: at("/folders/{}", aFolder), body: says(obj{"name": "gestohlen", "move": true})},
+	"POST /folders":                      {want: 404, body: func(w *world) any { return obj{"parent": w.folder, "name": "sneaked in"} }},
+	"POST /folders/ensure":               {want: 404, body: func(w *world) any { return obj{"parent": w.folder, "path": []string{"sneaked in"}} }},
+	"PATCH /folders/{id}":                {want: 404, path: at("/folders/{}", aFolder), body: says(obj{"name": "stolen", "move": true})},
 	"DELETE /folders/{id}":               {want: 404, path: at("/folders/{}", aFolder)},
 	"GET /uploads":                       {want: 200},
 	"POST /uploads": {want: 404, body: func(w *world) any {
-		return obj{"folder": w.folder, "name": "Datei von " + w.who + ".txt", "size": 1, "replace": true}
+		return obj{"folder": w.folder, "name": "file of " + w.who + ".txt", "size": 1, "replace": true}
 	}},
 	"GET /uploads/{id}":                       {want: 404, path: at("/uploads/{}", anUpload)},
-	"PUT /uploads/{id}/parts/{part}":          {want: 404, path: at("/uploads/{}/parts/0", anUpload), body: says("fünf")},
+	"PUT /uploads/{id}/parts/{part}":          {want: 404, path: at("/uploads/{}/parts/0", anUpload), body: says("fives")},
 	"POST /uploads/{id}/complete":             {want: 404, path: at("/uploads/{}/complete", anUpload)},
 	"DELETE /uploads/{id}":                    {want: 404, path: at("/uploads/{}", anUpload)},
 	"GET /shares":                             {want: 200},
-	"POST /shares":                            {want: 404, body: func(w *world) any { return obj{"name": "Beute", "kind": "folder", "folder": w.folder} }},
+	"POST /shares":                            {want: 404, body: func(w *world) any { return obj{"name": "loot", "kind": "folder", "folder": w.folder} }},
 	"GET /shares/{id}":                        {want: 404, path: at("/shares/{}", aShare)},
 	"PATCH /shares/{id}":                      {want: 404, path: at("/shares/{}", aShare), body: says(obj{"locked": true})},
 	"DELETE /shares/{id}":                     {want: 404, path: at("/shares/{}", aShare)},
@@ -285,14 +285,14 @@ var probes = map[string]probe{
 	"DELETE /shares/{id}/links/{link}":        {want: 404, path: func(w *world) string { return "/shares/" + w.share + "/links/" + w.link }},
 	"POST /shares/{id}/links/{link}/new-link": {want: 404, path: func(w *world) string { return "/shares/" + w.share + "/links/" + w.link + "/new-link" }},
 	"GET /shares/{id}/cover":                  {want: 404, path: at("/shares/{}/cover", aShare)},
-	"PUT /shares/{id}/cover":                  {want: 404, path: at("/shares/{}/cover", aShare), body: says("kein Bild")},
+	"PUT /shares/{id}/cover":                  {want: 404, path: at("/shares/{}/cover", aShare), body: says("no image")},
 	"DELETE /shares/{id}/cover":               {want: 404, path: at("/shares/{}/cover", aShare)},
 	"POST /shares/{id}/versions":              {want: 404, path: at("/shares/{}/versions", aShare), body: func(w *world) any { return obj{"label": "2", "files": []obj{{"fileId": w.file}}} }},
-	"PATCH /shares/{id}/versions/{version}":   {want: 404, path: func(w *world) string { return "/shares/" + w.share + "/versions/" + w.version }, body: says(obj{"label": "gestohlen"})},
+	"PATCH /shares/{id}/versions/{version}":   {want: 404, path: func(w *world) string { return "/shares/" + w.share + "/versions/" + w.version }, body: says(obj{"label": "stolen"})},
 	"DELETE /shares/{id}/versions/{version}":  {want: 404, path: func(w *world) string { return "/shares/" + w.share + "/versions/" + w.version }},
 	"PATCH /shares/{id}/items/{item}":         {want: 404, path: func(w *world) string { return "/shares/" + w.share + "/items/" + w.item }, body: says(obj{"platform": "mac"})},
 	"DELETE /shares/{id}/items/{item}":        {want: 404, path: func(w *world) string { return "/shares/" + w.share + "/items/" + w.item }},
-	"POST /publish":                           {want: 404, body: func(w *world) any { return obj{"share": "Freigabe von " + w.who, "files": []obj{{"fileId": w.file}}} }},
+	"POST /publish":                           {want: 404, body: func(w *world) any { return obj{"share": "share of " + w.who, "files": []obj{{"fileId": w.file}}} }},
 	"GET /stats":                              {want: 200, path: at("/stats?share={}", aShare)},
 	"GET /storage":                            {want: 403},
 	"GET /transfers":                          {want: 403},
@@ -365,7 +365,7 @@ func (v *visitor) ask(pattern string, p probe, w *world) (int, string) {
 		path = p.path(w)
 	}
 	if strings.Contains(path, "{") {
-		v.rig.t.Fatalf("%s: die Probe nennt den Weg nicht", pattern)
+		v.rig.t.Fatalf("%s: the probe does not name the route", pattern)
 	}
 	var body io.Reader
 	header := map[string]string{"Content-Type": "application/json"}
@@ -393,7 +393,7 @@ func (r *rig) noSecrets(what, answer string, secrets []string) {
 	r.t.Helper()
 	for _, s := range secrets {
 		if s != "" && strings.Contains(answer, s) {
-			r.t.Errorf("%s verrät %q: %.300s", what, s, answer)
+			r.t.Errorf("%s gives away %q: %.300s", what, s, answer)
 		}
 	}
 }
@@ -405,36 +405,36 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 	const room = 1 << 30
 	anna, annaIs := r.member(admin, "anna", "member", room)
 	ben, benIs := r.member(admin, "ben", "member", room)
-	leser, leserIs := r.member(admin, "leser", "member", room)
+	reader, readerIs := r.member(admin, "reader", "member", room)
 	carl, carlIs := r.member(admin, "carl", "member", room)
 	worlds := map[string]*world{"admin": r.world(admin, "boss"), "anna": r.world(anna, "anna")}
 	b64 := base64.RawURLEncoding.EncodeToString
 	worlds["admin"].passkey, worlds["anna"].passkey = b64(newSoftKey(t, r).id), b64(softKeyOf(t, r, annaIs).id)
 	bens := r.world(ben, "ben")
-	lesers, carls := r.world(leser, "leser"), r.world(carl, "carl")
-	admin.want(204, "PATCH", "/api/admin/users/"+leserIs.ID, obj{"role": "reader"}, nil)
+	readers, carls := r.world(reader, "reader"), r.world(carl, "carl")
+	admin.want(204, "PATCH", "/api/admin/users/"+readerIs.ID, obj{"role": "reader"}, nil)
 	admin.want(204, "PATCH", "/api/admin/users/"+carlIs.ID, obj{"locked": true}, nil)
 
 	// The tables have to know every route.
 	known := map[string]bool{}
 	for _, w := range r.srv.ways {
 		if known[w.pattern] = true; probes[w.pattern].want == 0 {
-			t.Errorf("Der Weg %q steht nicht in der Tabelle probes. Wer darf ihn, und was sieht ein fremdes Konto?", w.pattern)
+			t.Errorf("route %q is not in the probes table. Who may use it, and what does a foreign account see?", w.pattern)
 		}
 	}
 	for p := range probes {
 		if !known[p] {
-			t.Errorf("Den Weg %q gibt es nicht mehr", p)
+			t.Errorf("route %q no longer exists", p)
 		}
 	}
 	for _, p := range r.srv.others {
 		if known[p] = true; publicProbes[p] == nil {
-			t.Errorf("Der Weg %q steht nicht in der Tabelle publicProbes", p)
+			t.Errorf("route %q is not in the publicProbes table", p)
 		}
 	}
 	for p := range publicProbes {
 		if !known[p] {
-			t.Errorf("Den Weg %q gibt es nicht mehr", p)
+			t.Errorf("route %q no longer exists", p)
 		}
 	}
 	if t.Failed() {
@@ -446,7 +446,7 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 		t.Helper()
 		for who, v := range map[string]*visitor{"admin": admin, "anna": anna} {
 			if now := r.seen(v, worlds[who]); now != before[who] {
-				t.Fatalf("Nach %s ist bei %s etwas anders:\n%s\n%s", after, who, before[who], now)
+				t.Fatalf("after %s something differs for %s:\n%s\n%s", after, who, before[who], now)
 			}
 		}
 	}
@@ -473,9 +473,9 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 		key     string // "", full, upload
 		own     *world
 	}{
-		{"ben", ben, benIs, mayChange, "", bens}, {"Schlüssel von ben", withKey(bens.secret), benIs, mayChange, "full", bens},
-		{"Upload-Schlüssel von ben", withKey(bens.uploadKey), benIs, mayChange, "upload", bens},
-		{"leser", leser, leserIs, mayLookOnly, "", lesers}, {"Schlüssel von leser", withKey(lesers.secret), leserIs, mayLookOnly, "full", lesers},
+		{"ben", ben, benIs, mayChange, "", bens}, {"key of ben", withKey(bens.secret), benIs, mayChange, "full", bens},
+		{"upload key of ben", withKey(bens.uploadKey), benIs, mayChange, "upload", bens},
+		{"reader", reader, readerIs, mayLookOnly, "", readers}, {"key of reader", withKey(readers.secret), readerIs, mayLookOnly, "full", readers},
 	} {
 		for _, w := range r.srv.ways {
 			if w.level == open {
@@ -492,17 +492,17 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 				want = 403
 			}
 			fake := nowhere()
-			fake.who = "wer"
+			fake.who = "zzz"
 			_, asFake := x.v.ask(w.pattern, p, fake)
 			for whose, foreign := range worlds {
 				code, answer := x.v.ask(w.pattern, p, foreign)
-				what := fmt.Sprintf("%s fragt %s nach Dingen von %s", x.who, w.pattern, whose)
+				what := fmt.Sprintf("%s asks %s for things of %s", x.who, w.pattern, whose)
 				if code != want {
-					t.Errorf("%s: %d statt %d: %.200s", what, code, want, answer)
+					t.Errorf("%s: %d instead of %d: %.200s", what, code, want, answer)
 				}
 				// Something foreign answers like something that does not exist.
 				if want >= 400 && answer != strings.ReplaceAll(asFake, fake.who, foreign.who) {
-					t.Errorf("%s: Fremdes antwortet anders als Unbekanntes:\n%s\n%s", what, answer, asFake)
+					t.Errorf("%s: foreign answers differently from unknown:\n%s\n%s", what, answer, asFake)
 				}
 				if w.pattern == "POST /tags" && code == 200 {
 					var made store.Tag
@@ -511,18 +511,18 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 				}
 				secrets := allForeign("")
 				if p.names || w.pattern == "POST /publish" {
-					secrets = slices.DeleteFunc(secrets, func(s string) bool { return strings.Contains(s, " von ") })
+					secrets = slices.DeleteFunc(secrets, func(s string) bool { return strings.Contains(s, " of ") })
 				}
 				r.noSecrets(what, answer, secrets)
 				// Nor does the account learn that its top level is a folder.
 				r.noSecrets(what, answer, []string{x.account.Home, "Account ", `\u001f`})
 			}
 		}
-		unchanged("den Anfragen von " + x.who)
+		unchanged("the requests of " + x.who)
 	}
 
 	// A locked account: neither the browser nor a key gets anywhere, whatever it asks for.
-	for who, v := range map[string]*visitor{"carl": carl, "Schlüssel von carl": withKey(carls.secret), "Upload-Schlüssel von carl": withKey(carls.uploadKey)} {
+	for who, v := range map[string]*visitor{"carl": carl, "key of carl": withKey(carls.secret), "upload key of carl": withKey(carls.uploadKey)} {
 		for _, w := range r.srv.ways {
 			if w.level == open {
 				continue
@@ -530,13 +530,13 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 			for _, target := range []*world{carls, worlds["anna"], worlds["admin"]} {
 				code, answer := v.ask(w.pattern, probes[w.pattern], target)
 				if code != 401 {
-					t.Errorf("Gesperrt, %s fragt %s: %d %.200s", who, w.pattern, code, answer)
+					t.Errorf("locked, %s asks %s: %d %.200s", who, w.pattern, code, answer)
 				}
 				r.noSecrets(who+" "+w.pattern, answer, append(allForeign(""), carls.secrets()...))
 			}
 		}
 	}
-	unchanged("den Anfragen von carl")
+	unchanged("the requests of carl")
 
 	// The admin does not see the things of members either, neither by a list nor by an id.
 	for _, w := range r.srv.ways {
@@ -554,12 +554,12 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 		}
 		code, answer := admin.ask(w.pattern, p, worlds["anna"])
 		if code != want {
-			t.Errorf("Der Admin fragt %s nach Dingen von anna: %d statt %d: %.200s", w.pattern, code, want, answer)
+			t.Errorf("the admin asks %s for things of anna: %d instead of %d: %.200s", w.pattern, code, want, answer)
 		}
-		r.noSecrets("Der Admin fragt "+w.pattern, answer, worlds["anna"].secrets())
-		r.noSecrets("Der Admin fragt "+w.pattern, answer, []string{annaIs.Home})
+		r.noSecrets("the admin asks "+w.pattern, answer, worlds["anna"].secrets())
+		r.noSecrets("the admin asks "+w.pattern, answer, []string{annaIs.Home})
 	}
-	unchanged("den Anfragen des Admins")
+	unchanged("the requests of the admin")
 
 	// Strangers: before signing in, and through links.
 	for _, w := range r.srv.ways {
@@ -570,9 +570,9 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 		}
 		code, answer := r.from(7).ask(w.pattern, p, worlds["anna"])
 		if code != want {
-			t.Errorf("Ohne Anmeldung %s: %d statt %d: %.200s", w.pattern, code, want, answer)
+			t.Errorf("without sign-in %s: %d instead of %d: %.200s", w.pattern, code, want, answer)
 		}
-		r.noSecrets("Ohne Anmeldung "+w.pattern, answer, append(allForeign(""), "anna"))
+		r.noSecrets("without sign-in "+w.pattern, answer, append(allForeign(""), "anna"))
 	}
 	for pattern, ask := range publicProbes {
 		for _, x := range [][2]*world{{worlds["anna"], worlds["admin"]}, {worlds["admin"], worlds["anna"]}} {
@@ -585,7 +585,7 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 			raw, _ := io.ReadAll(res.Body)
 			res.Body.Close()
 			if res.StatusCode != want {
-				t.Errorf("%s über den Link von %s: %d statt %d: %.200s", pattern, x[0].who, res.StatusCode, want, raw)
+				t.Errorf("%s through the link of %s: %d instead of %d: %.200s", pattern, x[0].who, res.StatusCode, want, raw)
 			}
 			r.noSecrets(pattern, string(raw), x[1].secrets())
 		}
@@ -596,10 +596,10 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 func TestEveryIdNeedsAnOwner(t *testing.T) {
 	defer func() {
 		if recover() == nil {
-			t.Fatal("Ein Weg ohne Besitzprüfung wurde angenommen")
+			t.Fatal("a route without ownership check was accepted")
 		}
 	}()
-	newWay("GET /files/{id}/neu", fullKey, []wayRule{members})
+	newWay("GET /files/{id}/new", fullKey, []wayRule{members})
 }
 
 // TestNothingCrossesTheBorder names own things in the address and foreign ones in the body, and the other way round.
@@ -625,7 +625,7 @@ func TestNothingCrossesTheBorder(t *testing.T) {
 					"PATCH /folders/" + x.own.below:      obj{"folder": to, "move": true},
 					"PATCH /shares/" + x.own.folderShare: obj{"folder": to},
 					"PATCH /shares/" + x.own.request:     obj{"folder": to},
-					"POST /shares":                       obj{"name": "neu", "kind": "request", "folder": to},
+					"POST /shares":                       obj{"name": "new", "kind": "request", "folder": to},
 					"POST /uploads":                      obj{"folder": to, "name": "x", "size": 1},
 					"POST /folders":                      obj{"parent": to, "name": "x"},
 					"POST /folders/ensure":               obj{"parent": to, "path": []string{"x"}},
@@ -657,7 +657,7 @@ func TestNothingCrossesTheBorder(t *testing.T) {
 			}
 		}
 		if now := r.seen(x.v, x.own); now != before {
-			t.Fatalf("Bei %s ist etwas anders:\n%s\n%s", x.own.who, before, now)
+			t.Fatalf("something differs for %s:\n%s\n%s", x.own.who, before, now)
 		}
 	}
 	// The top folder itself cannot be named by anyone, not even by its account.
@@ -667,14 +667,14 @@ func TestNothingCrossesTheBorder(t *testing.T) {
 	}
 	// The same names in several areas do not get in each other's way, and nobody hears that they were taken.
 	for _, v := range []*visitor{admin, anna, ben} {
-		v.want(200, "POST", "/api/admin/folders", obj{"name": "Gleich"}, nil)
-		v.want(200, "POST", "/api/admin/tags", obj{"name": "Gleich"}, nil)
-		v.want(200, "POST", "/api/admin/shares", obj{"name": "Gleich", "version": obj{"files": []obj{{"fileId": v.put("", "Gleich.txt", []byte("gleich"), true)}}}}, nil)
-		v.want(409, "POST", "/api/admin/tags", obj{"name": "gleich"}, nil)
+		v.want(200, "POST", "/api/admin/folders", obj{"name": "Same"}, nil)
+		v.want(200, "POST", "/api/admin/tags", obj{"name": "Same"}, nil)
+		v.want(200, "POST", "/api/admin/shares", obj{"name": "Same", "version": obj{"files": []obj{{"fileId": v.put("", "Same.txt", []byte("same"), true)}}}}, nil)
+		v.want(409, "POST", "/api/admin/tags", obj{"name": "same"}, nil)
 	}
 	var list store.Folder
-	ben.want(200, "POST", "/api/admin/folders", obj{"name": "Konto anna"}, &list)
-	admin.want(200, "POST", "/api/admin/folders", obj{"name": "Konto anna"}, nil)
+	ben.want(200, "POST", "/api/admin/folders", obj{"name": "Account anna"}, &list)
+	admin.want(200, "POST", "/api/admin/folders", obj{"name": "Account anna"}, nil)
 }
 
 // TestTrashStaysInItsArea: things come back to where they were, in the area they came from.
@@ -684,8 +684,8 @@ func TestTrashStaysInItsArea(t *testing.T) {
 	admin := r.admin()
 	anna, _ := r.member(admin, "anna", "member", 1<<30)
 	var f store.Folder
-	anna.want(200, "POST", "/api/admin/folders", obj{"name": "Urlaub"}, &f)
-	top, in := anna.put("", "oben.txt", []byte("oben"), false), anna.put(f.ID, "drin.txt", []byte("drin"), false)
+	anna.want(200, "POST", "/api/admin/folders", obj{"name": "Vacation"}, &f)
+	top, in := anna.put("", "top.txt", []byte("top"), false), anna.put(f.ID, "inside.txt", []byte("inside"), false)
 	anna.want(204, "DELETE", "/api/admin/files/"+top, nil, nil)
 	anna.want(204, "DELETE", "/api/admin/folders/"+f.ID, nil, nil)
 	var bin struct{ Files []store.Trashed }
@@ -694,7 +694,7 @@ func TestTrashStaysInItsArea(t *testing.T) {
 	}
 	for _, x := range bin.Files {
 		if want := map[string]int{top: 0, in: 1}[x.ID]; len(x.Path) != want {
-			t.Errorf("Der Pfad verrät den Ordner des Kontos: %+v", x)
+			t.Errorf("the path gives away the folder of the account: %+v", x)
 		}
 		anna.want(204, "POST", "/api/admin/trash/"+x.ID+"/restore", nil, nil)
 	}
@@ -702,11 +702,11 @@ func TestTrashStaysInItsArea(t *testing.T) {
 		Folders []store.Folder
 		Files   []store.File
 	}
-	if anna.want(200, "GET", "/api/admin/browse", nil, &l); len(l.Folders) != 1 || l.Folders[0].Name != "Urlaub" || len(l.Files) != 1 {
+	if anna.want(200, "GET", "/api/admin/browse", nil, &l); len(l.Folders) != 1 || l.Folders[0].Name != "Vacation" || len(l.Files) != 1 {
 		t.Fatalf("%+v", l)
 	}
 	if admin.want(200, "GET", "/api/admin/browse", nil, &l); len(l.Folders)+len(l.Files) != 0 {
-		t.Fatalf("Beim Admin gelandet: %+v", l)
+		t.Fatalf("ended up with the admin: %+v", l)
 	}
 	// Emptying one's own trash leaves the others alone.
 	anna.want(204, "DELETE", "/api/admin/files/"+top, nil, nil)

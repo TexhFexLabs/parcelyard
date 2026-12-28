@@ -1,0 +1,26 @@
+name: Something does not work
+description: A mistake in Parcelyard, or something that is unclear
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems do not belong here, see [SECURITY.md](https://github.com/TexhFexLabs/parcelyard/blob/main/SECURITY.md). German is fine too.
+  - type: textarea
+    id: what
+    attributes: { label: What happens, and what should happen instead? }
+    validations: { required: true }
+  - type: textarea
+    id: how
+    attributes: { label: How can it be repeated?, placeholder: "1. Open …\n2. …" }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version, description: "Settings, Version and updates. Or: docker compose exec parcelyard parcelyard version" }
+    validations: { required: true }
+  - type: dropdown
+    id: way
+    attributes: { label: How is it reached?, options: [Only at home, Cloudflare Tunnel, Tailscale, Own proxy, Not set up yet] }
+  - type: textarea
+    id: log
+    attributes: { label: What the log says, description: "docker compose logs --tail 50 parcelyard. Please look through it first and take out your domain if you do not want to show it.", render: text }

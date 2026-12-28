@@ -5,7 +5,8 @@
 | `cmd/parcelyard`, `internal/` | server and command line in Go, one program, SQLite without cgo |
 | `web/` | web interface in Angular, embedded into the program |
 | `compose.yaml`, `Dockerfile`, `install.sh`, `deploy/` | running it |
-| `website/` | parcelyard.dev |
+| `docs/guide/` | the guide, in English and German |
+| `website/` | parcelyard.dev, also built from the guide |
 
 - **Doors** (`internal/server/door.go`): there is one listener for each way in, for the home network (8080), for a proxy (8081), for cloudflared (8082, only inside the container) and for Tailscale. Which one a request came through decides what it may do. Headers and addresses never do, because strangers can write them.
 - **Two addresses**: shares and the administration. Browsers ask for a client certificate per address, so visitors of shares never see the question.
@@ -29,4 +30,6 @@
 - **Accounts**: the owner is the admin, others come in through a one-time link. Whatever belongs to someone else answers like something that does not exist, also for the admin (`internal/server/area.go`).
 - **Statistics** are sums per day, per link, per country and per kind of device, never in combination. Visitor addresses only stay in memory, for limits.
 - **Deleting everything** is a wish in a small file next to the database (`internal/wipe`). The server notices it, stops, and the work happens while nothing else is running: R2 first, then the files, the database last. A crash in between does no harm, the next start goes on.
+- **Sharing between accounts** (`internal/server/given.go`): a grant names a file or folder and an account, or everybody. Every request checks from the bottom up whether what was granted is still above. It never gives more than looking and downloading.
+- **Updates** (`internal/update`): the program in the image starts first. If there is a newer, verified one in `/data/app`, it hands over to it. A new version is on trial until it has answered for a while. If it fails, the previous one takes over. The chain is: main key on a hardware token, key for releases with an end date, `update.json`, checksum of the program.
 - **Languages**: the server and the command line speak English. The web interface has its texts in `web/src/app/core/texts.ts` and the German version of server messages in `server-messages.ts`.

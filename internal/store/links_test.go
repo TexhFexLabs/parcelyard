@@ -25,9 +25,9 @@ func TestOldLocksHoldForTheWholeShare(t *testing.T) {
 	if l := sh.Links[0]; !sh.Locked || sh.Status != "locked" || l.Status != "locked" || l.Slug != "link1" || l.PasswordHash != "p" || *l.MaxDownloads != 3 || l.DownloadCount != 2 {
 		t.Fatalf("%+v", sh)
 	}
-	id := must(st.CreateLink(ctx, "s1", "Zwei"))(t)
+	id := must(st.CreateLink(ctx, "s1", "Two"))(t)
 	if l := must(st.Share(ctx, "s1"))(t).Link(id); l.Status != "locked" {
-		t.Errorf("Der zweite Link einer gesperrten Freigabe ist %s", l.Status)
+		t.Errorf("the second link of a locked share is %s", l.Status)
 	}
 	// The previous version opens s1 and locks s2, then comes the update again.
 	if err := st.StepBack(ctx); err != nil {

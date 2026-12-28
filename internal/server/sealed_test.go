@@ -62,15 +62,15 @@ func TestCheckedFileCannotChange(t *testing.T) {
 	// With nothing on its way it goes on. The part that came last is the one that counts.
 	a.want(202, "POST", "/api/admin/uploads/"+u.ID+"/complete", map[string]any{}, nil)
 	if got := a.waitUpload(u.ID); got.State != "done" {
-		t.Fatalf("Zustand %s", got.State)
+		t.Fatalf("state %s", got.State)
 	}
 	var f store.File
 	a.want(200, "GET", "/api/admin/files/"+u.ID, nil, &f)
 	if _, got := a.get("/api/admin/files/"+u.ID+"/download", nil); sum(got) != f.SHA256 {
-		t.Fatal("Der Inhalt passt nicht mehr zur Prüfsumme")
+		t.Fatal("the content no longer matches the checksum")
 	}
 	if code := a.putPart(u.ID, 0, data, ""); code != 409 {
-		t.Fatalf("Teil nach dem Ende: %d", code)
+		t.Fatalf("part after the end: %d", code)
 	}
 }
 
@@ -92,7 +92,7 @@ func TestSamePartUnderAnotherSpelling(t *testing.T) {
 		}
 		res.Body.Close()
 		if res.StatusCode != 409 {
-			t.Errorf("Teil %q neben sich selbst: %d", other, res.StatusCode)
+			t.Errorf("part %q beside itself: %d", other, res.StatusCode)
 		}
 	}
 	if code := rest(); code != 200 {

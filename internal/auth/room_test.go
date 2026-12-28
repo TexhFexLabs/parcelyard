@@ -21,43 +21,43 @@ func TestRoomLetsTheStillestGo(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 	if r.Enter(ctx, "a", "a", func() {}) != nil {
-		t.Fatal("Vier von derselben Adresse")
+		t.Fatal("four from the same address")
 	}
 	guests[0].Move(func() {}) // now the second one has stood still for the longest time
 	start := time.Now()
 	fresh := r.Enter(ctx, "b", "b", func() {})
 	if fresh == nil || !ended[1].Load() || ended[0].Load() || ended[2].Load() {
-		t.Fatal("Der Falsche musste gehen")
+		t.Fatal("the wrong one had to leave")
 	}
 	if time.Since(start) < 15*time.Millisecond {
-		t.Fatal("Der Platz galt als frei, bevor der andere fertig war")
+		t.Fatal("the place counted as free before the other was done")
 	}
-	if guests[1].Move(func() { t.Error("Wer gehen muss, bekommt noch Zeit") }) {
-		t.Fatal("Wer gehen muss, darf weitermachen")
+	if guests[1].Move(func() { t.Error("one who has to leave still gets time") }) {
+		t.Fatal("one who has to leave may go on")
 	}
 	// Those who only wait for us cannot be sent away.
 	for _, g := range []*Guest{guests[0], guests[2], fresh} {
 		g.Stay(func() {})
 	}
 	if r.Enter(ctx, "c", "c", func() {}) != nil {
-		t.Fatal("Einlass trotz voller Besetzung")
+		t.Fatal("let in although full")
 	}
 	fresh.Leave()
 	fresh.Leave()
 	if r.Enter(ctx, "c", "c", func() {}) == nil {
-		t.Fatal("Der Platz wurde nicht frei")
+		t.Fatal("the place did not become free")
 	}
 }
 
 func TestRoomKeepsThoseWhoMove(t *testing.T) {
 	r := NewRoom(1, 1)
 	r.Grace = 50 * time.Millisecond
-	first := r.Enter(context.Background(), "a", "a", func() { t.Error("Musste gehen, obwohl er sich gerade bewegt hat") })
+	first := r.Enter(context.Background(), "a", "a", func() { t.Error("had to leave although it had just moved") })
 	for range 4 {
 		time.Sleep(20 * time.Millisecond)
 		first.Move(func() {})
 		if r.Enter(context.Background(), "b", "b", func() {}) != nil {
-			t.Fatal("Einlass trotz voller Besetzung")
+			t.Fatal("let in although full")
 		}
 	}
 }

@@ -31,7 +31,7 @@ func certificate(t *testing.T, name string, end time.Time) (cert, key string) {
 		t.Fatal(err)
 	}
 	der, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: name}, NotBefore: time.Now().Add(-48 * time.Hour), NotAfter: end},
-		&x509.Certificate{Subject: pkix.Name{CommonName: "Aussteller"}}, k.Public(), k)
+		&x509.Certificate{Subject: pkix.Name{CommonName: "Issuer"}}, k.Public(), k)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,23 +61,23 @@ func TestCertificateTravelsAlong(t *testing.T) {
 	defer func() { roots = nil }()
 	secret := fullKey(t, st)
 	signIn := func(args ...string) (string, error) {
-		in, _ := os.Open(write(t, filepath.Join(t.TempDir(), "eingabe"), []byte(secret+"\n")))
+		in, _ := os.Open(write(t, filepath.Join(t.TempDir(), "input"), []byte(secret+"\n")))
 		defer in.Close()
 		var out bytes.Buffer
 		err := SignIn(context.Background(), append([]string{ts.URL}, args...), in, &out)
 		return out.String(), err
 	}
 	if _, err := signIn(); err == nil || !strings.Contains(err.Error(), "--cert") {
-		t.Fatalf("Ohne Zertifikat: %v", err)
+		t.Fatalf("without certificate: %v", err)
 	}
 	cert, key := certificate(t, "parcelyard-mac", time.Now().Add(time.Hour))
-	_, foreign := certificate(t, "anderes", time.Now().Add(time.Hour))
+	_, foreign := certificate(t, "other", time.Now().Add(time.Hour))
 	if _, err := signIn("--cert", cert, "--key", foreign); err == nil {
-		t.Fatal("Fremder Schlüssel angenommen")
+		t.Fatal("foreign key accepted")
 	}
-	old, oldKey := certificate(t, "alt", time.Now().Add(-time.Hour))
+	old, oldKey := certificate(t, "old", time.Now().Add(-time.Hour))
 	if _, err := signIn("--cert", old, "--key", oldKey); err == nil || !strings.Contains(err.Error(), "expired") {
-		t.Fatalf("Abgelaufen: %v", err)
+		t.Fatalf("expired: %v", err)
 	}
 	if out, err := signIn("--cert", cert, "--key", key); err != nil || strings.Contains(out, secret) {
 		t.Fatalf("%s %v", out, err)
@@ -93,16 +93,16 @@ func TestCertificateTravelsAlong(t *testing.T) {
 	}
 	seen.Store(nil)
 	if err := List(context.Background(), nil, io.Discard); err != nil || seen.Load() == nil || *seen.Load() != "parcelyard-mac" {
-		t.Fatalf("Zertifikat nicht mitgeschickt: %v", err)
+		t.Fatalf("certificate not sent along: %v", err)
 	}
 	if _, err := signIn(); err != nil { // a new key, the same certificate
 		t.Fatal(err)
 	}
 	// The environment goes first.
-	other, otherKey := certificate(t, "parcelyard-bau", time.Now().Add(time.Hour))
+	other, otherKey := certificate(t, "parcelyard-build", time.Now().Add(time.Hour))
 	t.Setenv("PARCELYARD_CERT", other)
 	t.Setenv("PARCELYARD_CERT_KEY", otherKey)
-	if err := List(context.Background(), nil, io.Discard); err != nil || *seen.Load() != "parcelyard-bau" {
+	if err := List(context.Background(), nil, io.Discard); err != nil || *seen.Load() != "parcelyard-build" {
 		t.Fatalf("%v %v", err, *seen.Load())
 	}
 }
@@ -112,8 +112,8 @@ type upJSON struct {
 		ID, Path, SHA256 string
 		New              bool
 	} `json:"files"`
-	Failed  []struct{ Path, Fehler string } `json:"failed"`
-	Skipped []string                        `json:"skipped"`
+	Failed  []struct{ Path, Error string } `json:"failed"`
+	Skipped []string                       `json:"skipped"`
 }
 
 func up(t *testing.T, stdin string, args ...string) (out upJSON) {
@@ -151,18 +151,18 @@ func TestFolderThereAndBack(t *testing.T) {
 	ts.Start()
 	t.Setenv("PARCELYARD_URL", ts.URL)
 	t.Setenv("PARCELYARD_KEY", fullKey(t, st))
-	dir := filepath.Join(t.TempDir(), "Projekt")
-	want := map[string][]byte{"gross.bin": random(9<<20 + 7), "a/gleich.txt": []byte("eins"), "b/gleich.txt": []byte("eins"), "b/leer.txt": {}}
+	dir := filepath.Join(t.TempDir(), "Project")
+	want := map[string][]byte{"big.bin": random(9<<20 + 7), "a/same.txt": []byte("one"), "b/same.txt": []byte("one"), "b/empty.txt": {}}
 	for name, data := range want {
 		write(t, filepath.Join(dir, name), data)
 	}
-	os.Mkdir(filepath.Join(dir, "nichts"), 0o700)
+	os.Mkdir(filepath.Join(dir, "nothing"), 0o700)
 	os.Symlink("/etc/hosts", filepath.Join(dir, "link"))
 	then := time.UnixMilli(1551675967890)
-	os.Chtimes(filepath.Join(dir, "gross.bin"), then, then)
+	os.Chtimes(filepath.Join(dir, "big.bin"), then, then)
 
 	if err := Up(ctx, []string{dir, "--folder", "Uni/2026"}, nil, io.Discard, io.Discard); err == nil || !strings.Contains(err.Error(), "stopped") {
-		t.Fatalf("Unterbrochen: %v", err)
+		t.Fatalf("interrupted: %v", err)
 	}
 	open, _ := st.Uploads(context.Background(), "open")
 	had := 0
@@ -170,7 +170,7 @@ func TestFolderThereAndBack(t *testing.T) {
 		had += len(u.Parts)
 	}
 	if had == 0 {
-		t.Fatal("Es blieb nichts zum Fortsetzen")
+		t.Fatal("nothing was left to resume")
 	}
 	parts.Store(100)
 	out := up(t, "", dir, "--folder", "/Uni/2026/", "--disk", "nvme")
@@ -180,45 +180,45 @@ func TestFolderThereAndBack(t *testing.T) {
 	sent := 0
 	again.Range(func(any, any) bool { sent++; return true })
 	if sent > 12-had { // 10 parts of the large file and one for each text
-		t.Fatalf("%d Teile gesendet, %d waren schon da", sent, had)
+		t.Fatalf("%d parts sent, %d were already there", sent, had)
 	}
 	parts.Store(1000)
 	for _, f := range up(t, "", dir, "--folder", "Uni/2026").Files {
-		if f.New || !strings.HasPrefix(f.Path, "Uni/2026/Projekt/") {
+		if f.New || !strings.HasPrefix(f.Path, "Uni/2026/Project/") {
 			t.Errorf("%+v", f)
 		}
 	}
 	if parts.Load() != 1000 {
-		t.Fatal("Doppelt gesendet")
+		t.Fatal("sent twice")
 	}
 
 	target := t.TempDir()
 	cut.Store(3)
 	var printed bytes.Buffer
-	if err := Load(context.Background(), []string{"Uni/2026/Projekt", "--to", target}, &printed, io.Discard); err != nil {
+	if err := Load(context.Background(), []string{"Uni/2026/Project", "--to", target}, &printed, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	for name, data := range want {
-		if got, err := os.ReadFile(filepath.Join(target, "Projekt", name)); err != nil || !bytes.Equal(got, data) {
+		if got, err := os.ReadFile(filepath.Join(target, "Project", name)); err != nil || !bytes.Equal(got, data) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if info, err := os.Stat(filepath.Join(target, "Projekt", "nichts")); err != nil || !info.IsDir() {
-		t.Error("Der leere Ordner fehlt")
+	if info, err := os.Stat(filepath.Join(target, "Project", "nothing")); err != nil || !info.IsDir() {
+		t.Error("the empty folder is missing")
 	}
-	if info, _ := os.Stat(filepath.Join(target, "Projekt", "gross.bin")); !info.ModTime().Equal(then) {
-		t.Errorf("Datum: %v", info.ModTime())
+	if info, _ := os.Stat(filepath.Join(target, "Project", "big.bin")); !info.ModTime().Equal(then) {
+		t.Errorf("date: %v", info.ModTime())
 	}
-	if left, _ := filepath.Glob(filepath.Join(target, "Projekt", ".parcelyard-*")); len(left) != 0 {
-		t.Errorf("Reste: %v", left)
+	if left, _ := filepath.Glob(filepath.Join(target, "Project", ".parcelyard-*")); len(left) != 0 {
+		t.Errorf("left over: %v", left)
 	}
 	// Something else with the same name stays, until it is said.
-	mine := write(t, filepath.Join(target, "Projekt", "a", "gleich.txt"), []byte("meins"))
-	args := []string{"Uni/2026/Projekt/a/gleich.txt", "--to", filepath.Dir(mine)}
+	mine := write(t, filepath.Join(target, "Project", "a", "same.txt"), []byte("mine"))
+	args := []string{"Uni/2026/Project/a/same.txt", "--to", filepath.Dir(mine)}
 	if err := Load(context.Background(), args, io.Discard, io.Discard); err == nil {
-		t.Error("Überschrieben ohne Auftrag")
+		t.Error("overwritten without being told")
 	}
-	if got, _ := os.ReadFile(mine); string(got) != "meins" {
+	if got, _ := os.ReadFile(mine); string(got) != "mine" {
 		t.Errorf("%s", got)
 	}
 	if err := Load(context.Background(), append(args, "--replace"), io.Discard, io.Discard); err != nil {
@@ -256,7 +256,7 @@ func TestDamagedRestIsLoadedAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got, _ := os.ReadFile(filepath.Join(target, "a.bin")); !bytes.Equal(got, data) {
-		t.Fatal("Der Inhalt weicht ab")
+		t.Fatal("the content differs")
 	}
 }
 
@@ -265,29 +265,29 @@ func TestStandardInputAndReplacing(t *testing.T) {
 	ts.Start()
 	t.Setenv("PARCELYARD_URL", ts.URL)
 	t.Setenv("PARCELYARD_KEY", fullKey(t, st))
-	one := up(t, "eins", "-", "--name", "log.txt", "--folder", "Logs").Files[0]
+	one := up(t, "one", "-", "--name", "log.txt", "--folder", "Logs").Files[0]
 	if one.Path != "Logs/log.txt" || !one.New {
 		t.Fatalf("%+v", one)
 	}
-	if two := up(t, "zwei", "-", "--name", "log.txt", "--folder", "Logs").Files[0]; two.Path != "Logs/log (2).txt" {
+	if two := up(t, "two", "-", "--name", "log.txt", "--folder", "Logs").Files[0]; two.Path != "Logs/log (2).txt" {
 		t.Fatalf("%+v", two)
 	}
-	if three := up(t, "drei!", "-", "--name", "log.txt", "--folder", "Logs", "--replace").Files[0]; three.Path != "Logs/log.txt" {
+	if three := up(t, "three", "-", "--name", "log.txt", "--folder", "Logs", "--replace").Files[0]; three.Path != "Logs/log.txt" {
 		t.Fatalf("%+v", three)
 	}
-	past, err := st.History(context.Background(), up(t, "drei!", "-", "--name", "log.txt", "--folder", "Logs").Files[0].ID)
+	past, err := st.History(context.Background(), up(t, "three", "-", "--name", "log.txt", "--folder", "Logs").Files[0].ID)
 	if err != nil || len(past) != 1 || past[0].SHA256 != one.SHA256 {
 		t.Fatalf("%+v %v", past, err)
 	}
-	if err := Up(context.Background(), []string{"-", "--disk", "gibtsnicht"}, strings.NewReader("x"), io.Discard, io.Discard); err == nil {
-		t.Error("Unbekannte Platte angenommen")
+	if err := Up(context.Background(), []string{"-", "--disk", "missing"}, strings.NewReader("x"), io.Discard, io.Discard); err == nil {
+		t.Error("unknown disk accepted")
 	}
 	var out bytes.Buffer
 	if err := List(context.Background(), []string{"Logs"}, &out); err != nil || strings.Count(out.String(), "\n") != 2 || !strings.Contains(out.String(), "log (2).txt") {
 		t.Errorf("%q %v", out.String(), err)
 	}
-	if err := List(context.Background(), []string{"Fehlt"}, io.Discard); err == nil {
-		t.Error("Unbekannter Ordner")
+	if err := List(context.Background(), []string{"Missing"}, io.Discard); err == nil {
+		t.Error("unknown folder")
 	}
 }
 
@@ -296,7 +296,7 @@ func TestLink(t *testing.T) {
 	ts.Start()
 	t.Setenv("PARCELYARD_URL", ts.URL)
 	t.Setenv("PARCELYARD_KEY", fullKey(t, st))
-	up(t, "inhalt", "-", "--name", "blatt.pdf", "--folder", "Uni")
+	up(t, "content", "-", "--name", "sheet.pdf", "--folder", "Uni")
 	link := func(args ...string) (string, string) {
 		t.Helper()
 		var out, log bytes.Buffer
@@ -305,36 +305,36 @@ func TestLink(t *testing.T) {
 		}
 		return strings.TrimSpace(out.String()), log.String()
 	}
-	url, _ := link("Uni/blatt.pdf")
+	url, _ := link("Uni/sheet.pdf")
 	slug, found := strings.CutPrefix(url, "http://localhost/s/")
 	sh, err := st.ShareBySlug(context.Background(), slug)
-	if !found || err != nil || sh.Name != "blatt.pdf" || sh.PasswordHash != "" || sh.MaxDownloads != nil {
+	if !found || err != nil || sh.Name != "sheet.pdf" || sh.PasswordHash != "" || sh.MaxDownloads != nil {
 		t.Fatalf("%q %+v %v", url, sh, err)
 	}
 	if left := time.Until(time.Unix(*sh.ExpiresAt, 0)); left < 6*24*time.Hour || left > 8*24*time.Hour {
-		t.Fatalf("Gilt %v", left)
+		t.Fatalf("valid for %v", left)
 	}
 	// The same file once more is another link with rules of its own. The password never stands next to the link.
-	url, log := link("Uni/blatt.pdf", "--days", "0", "--max", "10", "--password")
+	url, log := link("Uni/sheet.pdf", "--days", "0", "--max", "10", "--password")
 	sh, err = st.ShareBySlug(context.Background(), strings.TrimPrefix(url, "http://localhost/s/"))
-	if err != nil || sh.Name != "blatt.pdf (2)" || sh.ExpiresAt != nil || *sh.MaxDownloads != 10 || sh.PasswordHash == "" || !strings.Contains(log, "Password") {
+	if err != nil || sh.Name != "sheet.pdf (2)" || sh.ExpiresAt != nil || *sh.MaxDownloads != 10 || sh.PasswordHash == "" || !strings.Contains(log, "Password") {
 		t.Fatalf("%+v %v %q", sh, err, log)
 	}
-	for _, args := range [][]string{{"Uni"}, {"fehlt.pdf"}, {"Uni/blatt.pdf", "--days", "-1"}, {"Uni/blatt.pdf", "--password=geheim"}} {
+	for _, args := range [][]string{{"Uni"}, {"missing.pdf"}, {"Uni/sheet.pdf", "--days", "-1"}, {"Uni/sheet.pdf", "--password=secret"}} {
 		if err := Link(context.Background(), args, io.Discard, io.Discard); err == nil {
-			t.Errorf("%v angenommen", args)
+			t.Errorf("%v accepted", args)
 		}
 	}
 }
 
 func TestNamesFromTheServerStayInside(t *testing.T) {
 	for _, name := range []string{"..", ".", "", "/etc/passwd", "a/b", `a\b`, "../x", "a\x00"} {
-		if _, err := inside("ziel", name); err == nil {
-			t.Errorf("%q angenommen", name)
+		if _, err := inside("target", name); err == nil {
+			t.Errorf("%q accepted", name)
 		}
 	}
 	if Plain("a\x1b[2Jb") != "a?[2Jb" {
-		t.Error("Steuerzeichen kommen durch")
+		t.Error("control characters get through")
 	}
 }
 
@@ -348,9 +348,9 @@ func TestPaceFindsTheLine(t *testing.T) {
 		return p.lanes, most
 	}
 	if last, _ := settle(1000); last != lanesMax {
-		t.Errorf("Schnelle Leitung: %d", last)
+		t.Errorf("fast line: %d", last)
 	}
 	if _, most := settle(12); most > 4 {
-		t.Errorf("Langsame Leitung: %d", most)
+		t.Errorf("slow line: %d", most)
 	}
 }

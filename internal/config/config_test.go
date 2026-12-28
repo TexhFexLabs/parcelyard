@@ -27,7 +27,7 @@ func TestLoadNamesEveryMistake(t *testing.T) {
 	_, err := load(func(k string) string { return env[k] })
 	for _, want := range []string{"CHUNK_MB", "R2_", "ACCESS_TEAM", "VOLUMES"} {
 		if err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("%s fehlt in %v", want, err)
+			t.Errorf("%s is missing in %v", want, err)
 		}
 	}
 }

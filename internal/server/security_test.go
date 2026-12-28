@@ -64,7 +64,7 @@ func (r *rig) stall(n int, path string, size int) net.Conn {
 func TestStalledRequestsDoNotFillMemory(t *testing.T) {
 	r := newRig(t, behindProxy)
 	a := r.admin()
-	sh := a.share("Ziel", map[string]any{"password": "sesam öffne dich"}, a.upload("a.txt", []byte("a")))
+	sh := a.share("Target", map[string]any{"password": "open sesame ö"}, a.upload("a.txt", []byte("a")))
 	memory := func() uint64 {
 		var m runtime.MemStats
 		runtime.GC()
@@ -73,17 +73,17 @@ func TestStalledRequestsDoNotFillMemory(t *testing.T) {
 	}
 	before := memory()
 	for i := range 200 {
-		r.stall(i, "/api/share/gibtesnicht/unlock", 1<<20)
+		r.stall(i, "/api/share/missing/unlock", 1<<20)
 		r.stall(i, "/api/share/"+sh.Slug+"/unlock", 1<<20)
 		r.stall(i, "/api/share/"+sh.Slug+"/unlock", 4000)
 		r.stall(i, "/api/admin/login", 4000)
 	}
 	time.Sleep(700 * time.Millisecond)
 	if after := memory(); after > before+60 {
-		t.Errorf("%d MB statt %d MB", after, before)
+		t.Errorf("%d MB instead of %d MB", after, before)
 	}
 	// In the middle of it, a friend and the owner on a new device get through.
-	r.from(5000).want(204, "POST", "/api/share/"+sh.Slug+"/unlock", map[string]any{"password": "sesam öffne dich"}, nil)
+	r.from(5000).want(204, "POST", "/api/share/"+sh.Slug+"/unlock", map[string]any{"password": "open sesame ö"}, nil)
 	r.from(5001).want(204, "POST", "/api/admin/login", map[string]any{"password": testPassword}, nil)
 }
 
@@ -93,7 +93,7 @@ func TestStalledRequestEnds(t *testing.T) {
 	c := r.stall(1, "/api/admin/login", 100)
 	c.SetReadDeadline(time.Now().Add(14 * time.Second))
 	if _, err := io.ReadAll(c); err != nil {
-		t.Fatalf("Nach 14 Sekunden noch offen: %v", err)
+		t.Fatalf("still open after 14 seconds: %v", err)
 	}
 }
 
@@ -117,7 +117,7 @@ func TestSlowUploadMayTakeLonger(t *testing.T) {
 	a := newRig(t, nil).admin()
 	data := noise(1 << 20)
 	var u store.Upload
-	a.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "langsam.bin", "size": len(data)}, &u)
+	a.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "slow.bin", "size": len(data)}, &u)
 	res := a.request("PUT", "/api/admin/uploads/"+u.ID+"/parts/0", &trickle{data, 370 * time.Millisecond}, nil)
 	res.Body.Close()
 	if res.StatusCode != 200 {
@@ -133,7 +133,7 @@ func TestStrangersCannotLockTheOwnerOut(t *testing.T) {
 	refused := 0
 	for i := range 80 {
 		v := r.from(i)
-		raw, _ := json.Marshal(map[string]any{"password": "falsch"})
+		raw, _ := json.Marshal(map[string]any{"password": "wrong"})
 		res := v.request("POST", "/api/admin/login", bytes.NewReader(raw), map[string]string{"Content-Type": "application/json"})
 		res.Body.Close()
 		if res.StatusCode == 429 {
@@ -141,7 +141,7 @@ func TestStrangersCannotLockTheOwnerOut(t *testing.T) {
 		}
 	}
 	if refused == 0 {
-		t.Fatal("Die gemeinsame Sperre greift nicht")
+		t.Fatal("the shared limit does not take hold")
 	}
 	for range 3 {
 		owner.want(204, "POST", "/api/admin/login", map[string]any{"password": testPassword}, nil)
@@ -155,7 +155,7 @@ func TestStrangersCannotLockTheOwnerOut(t *testing.T) {
 		fresh.request("POST", "/api/admin/login", strings.NewReader(`{"password":"`+testPassword+`"}`), map[string]string{"Content-Type": "application/json"}).Body.Close()
 	}
 	if wait := r.srv.loginIP.Take("login|" + r.srv.visitor(&http.Request{RemoteAddr: "127.0.0.1:1", Header: fresh.header})); wait > 0 {
-		t.Fatalf("Die eigene Adresse muss %v warten", wait)
+		t.Fatalf("the own address has to wait %v", wait)
 	}
 }
 
@@ -171,7 +171,7 @@ func newSoftKey(t *testing.T, r *rig) *softKey { return softKeyOf(t, r, store.Ad
 
 func softKeyOf(t *testing.T, r *rig, u *store.User) *softKey {
 	k, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	id := []byte("weicher-passkey-01" + u.ID)
+	id := []byte("soft-passkey-01" + u.ID)
 	pub, err := webauthncbor.Marshal(webauthncose.EC2PublicKeyData{
 		PublicKeyData: webauthncose.PublicKeyData{KeyType: int64(webauthncose.EllipticKey), Algorithm: int64(webauthncose.AlgES256)},
 		Curve:         int64(webauthncose.P256), XCoord: k.X.FillBytes(make([]byte, 32)), YCoord: k.Y.FillBytes(make([]byte, 32)),
@@ -181,9 +181,9 @@ func softKeyOf(t *testing.T, r *rig, u *store.User) *softKey {
 	}
 	cred, _ := json.Marshal(webauthn.Credential{ID: id, PublicKey: pub, Flags: webauthn.CredentialFlags{UserPresent: true, UserVerified: true}})
 	if u.IsAdmin() {
-		err = r.store.AddPasskey(context.Background(), base64.RawURLEncoding.EncodeToString(id), "weich", string(cred))
+		err = r.store.AddPasskey(context.Background(), base64.RawURLEncoding.EncodeToString(id), "soft", string(cred))
 	} else {
-		err = r.store.AddUserPasskey(context.Background(), u.ID, base64.RawURLEncoding.EncodeToString(id), "weich", string(cred))
+		err = r.store.AddUserPasskey(context.Background(), u.ID, base64.RawURLEncoding.EncodeToString(id), "soft", string(cred))
 	}
 	if err != nil {
 		t.Fatal(err)
@@ -255,7 +255,7 @@ func TestLimitHoldsForOneTicket(t *testing.T) {
 	r := newRig(t, behindProxy)
 	a := r.admin()
 	data := noise(6 << 20)
-	for name, file := range map[string][]byte{"groß.bin": data, "klein.bin": data[:1000]} {
+	for name, file := range map[string][]byte{"big.bin": data, "small.bin": data[:1000]} {
 		sh := a.share(name, map[string]any{"maxDownloads": 1}, a.upload(name, file))
 		v := r.from(1)
 		at, _ := url.Parse("https://localhost")
@@ -286,7 +286,7 @@ func TestLimitHoldsForOneTicket(t *testing.T) {
 		}
 		wg.Wait()
 		if full != 1 {
-			t.Errorf("%s: %d vollständige Kopien bei höchstens einem Download", name, full)
+			t.Errorf("%s: %d complete copies with at most one download", name, full)
 		}
 	}
 }
@@ -296,7 +296,7 @@ func TestLimitedDownloadCanResume(t *testing.T) {
 	r := newRig(t, nil)
 	a := r.admin()
 	data := noise(40 << 20)
-	sh := a.share("Einmal", map[string]any{"maxDownloads": 1}, a.upload("a.bin", data))
+	sh := a.share("Once", map[string]any{"maxDownloads": 1}, a.upload("a.bin", data))
 	v := r.visitor()
 	res := v.request("GET", sh.link(0), nil, nil)
 	got := make([]byte, 10<<20)
@@ -304,7 +304,7 @@ func TestLimitedDownloadCanResume(t *testing.T) {
 		t.Fatal(err)
 	}
 	res.Body.Close()
-	r.eventually("Unbenutztes ist zurück", func() bool {
+	r.eventually("the unused part is back", func() bool {
 		res := v.request("GET", sh.link(0), nil, map[string]string{"Range": fmt.Sprintf("bytes=%d-", len(got))})
 		defer res.Body.Close()
 		if res.StatusCode != 206 {
@@ -319,36 +319,36 @@ func TestUploadKeyReachesOnlyItsOwn(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	private := a.upload("privat.txt", []byte("geheim"))
-	sh := a.share("Atlas", nil, a.upload("alt.zip", noise(10)))
-	other := a.share("Privat", nil, private)
+	private := a.upload("private.txt", []byte("secret"))
+	sh := a.share("Atlas", nil, a.upload("old.zip", noise(10)))
+	other := a.share("Private", nil, private)
 	var foreign store.Upload
-	a.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "offen.bin", "size": 10}, &foreign)
-	a.want(400, "POST", "/api/admin/keys", map[string]any{"name": "ohne", "scope": "upload"}, nil)
+	a.want(200, "POST", "/api/admin/uploads", map[string]any{"name": "open.bin", "size": 10}, &foreign)
+	a.want(400, "POST", "/api/admin/keys", map[string]any{"name": "without", "scope": "upload"}, nil)
 	var made struct{ Secret string }
-	a.want(200, "POST", "/api/admin/keys", map[string]any{"name": "Bau", "scope": "upload", "shares": []string{sh.ID}}, &made)
+	a.want(200, "POST", "/api/admin/keys", map[string]any{"name": "Build", "scope": "upload", "shares": []string{sh.ID}}, &made)
 	k := r.visitor()
 	k.key = made.Secret
 
 	k.want(403, "GET", "/api/admin/files/"+private+"/download", nil, nil)
 	k.want(403, "GET", "/api/admin/files/"+private+"/preview", nil, nil)
 	k.want(404, "GET", "/api/admin/files/"+private, nil, nil)
-	k.want(403, "GET", "/api/admin/files?q=privat", nil, nil)
+	k.want(403, "GET", "/api/admin/files?q=private", nil, nil)
 	k.want(403, "GET", "/api/admin/browse", nil, nil)
 	k.want(403, "GET", "/api/admin/stats", nil, nil)
 	var files []any
-	k.want(200, "GET", "/api/admin/files?sha256="+sum([]byte("geheim")), nil, &files)
+	k.want(200, "GET", "/api/admin/files?sha256="+sum([]byte("secret")), nil, &files)
 	var shares []testShare
 	k.want(200, "GET", "/api/admin/shares", nil, &shares)
 	var open []store.Upload
 	k.want(200, "GET", "/api/admin/uploads", nil, &open)
 	if len(files) != 0 || len(open) != 0 || len(shares) != 1 || shares[0].ID != sh.ID {
-		t.Errorf("Sichtbar: %v %v %v", files, open, shares)
+		t.Errorf("visible: %v %v %v", files, open, shares)
 	}
 	k.want(404, "GET", "/api/admin/shares/"+other.ID, nil, nil)
 	k.want(404, "DELETE", "/api/admin/uploads/"+foreign.ID, nil, nil)
 	if code := k.putPart(foreign.ID, 0, noise(10), ""); code != 404 {
-		t.Errorf("Teil eines fremden Uploads: %d", code)
+		t.Errorf("part of a foreign upload: %d", code)
 	}
 
 	publish := func(status int, share, label, file string) {
@@ -356,12 +356,12 @@ func TestUploadKeyReachesOnlyItsOwn(t *testing.T) {
 		k.want(status, "POST", "/api/admin/publish", map[string]any{"share": share, "label": label, "files": []any{map[string]any{"fileId": file}}}, nil)
 	}
 	publish(404, "Atlas", "2.0", private)
-	own := k.upload("alt.zip", noise(20))
-	publish(403, "Privat", "2.0", own)
-	publish(403, "Neu", "2.0", own)
+	own := k.upload("old.zip", noise(20))
+	publish(403, "Private", "2.0", own)
+	publish(403, "New", "2.0", own)
 	publish(403, "Atlas", "1.0", own) // made by the owner
 	publish(200, "Atlas", "2.0", own)
-	publish(200, "Atlas", "2.0", k.upload("alt.zip", noise(30)))
+	publish(200, "Atlas", "2.0", k.upload("old.zip", noise(30)))
 }
 
 func TestKeyCanBringItsShare(t *testing.T) {
@@ -371,7 +371,7 @@ func TestKeyCanBringItsShare(t *testing.T) {
 		Secret string
 		Key    struct{ Shares []struct{ ID, Name string } }
 	}
-	r.admin().want(200, "POST", "/api/admin/keys", map[string]any{"name": "Bau", "scope": "upload", "newShare": "Atlas"}, &made)
+	r.admin().want(200, "POST", "/api/admin/keys", map[string]any{"name": "Build", "scope": "upload", "newShare": "Atlas"}, &made)
 	if len(made.Key.Shares) != 1 || made.Key.Shares[0].Name != "Atlas" {
 		t.Fatalf("%+v", made)
 	}
@@ -380,17 +380,17 @@ func TestKeyCanBringItsShare(t *testing.T) {
 func TestShortSharePasswordIsRefused(t *testing.T) {
 	t.Parallel()
 	a := newRig(t, nil).admin()
-	sh := a.share("Kurz", nil, a.upload("a.txt", []byte("a")))
-	a.want(400, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"password": "neunlang9"}, nil)
-	a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"password": "zehnlang10"}, nil)
+	sh := a.share("Short", nil, a.upload("a.txt", []byte("a")))
+	a.want(400, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"password": "nineword9"}, nil)
+	a.want(200, "PATCH", "/api/admin/shares/"+sh.ID, map[string]any{"password": "tenletter0"}, nil)
 }
 
 func TestProbesLeaveNoTrace(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, nil)
 	a := r.admin()
-	open := a.share("Offen", nil, a.upload("a.bin", noise(5000)))
-	limited := a.share("Begrenzt", map[string]any{"maxDownloads": 3}, a.upload("b.bin", noise(5001)))
+	open := a.share("Open", nil, a.upload("a.bin", noise(5000)))
+	limited := a.share("Limited", map[string]any{"maxDownloads": 3}, a.upload("b.bin", noise(5001)))
 	tickets := func() (n int) {
 		db, err := sql.Open("sqlite", r.cfg.DataDir+"/parcelyard.db")
 		if err == nil {
@@ -406,24 +406,24 @@ func TestProbesLeaveNoTrace(t *testing.T) {
 		for range 20 {
 			res, body := r.visitor().get(sh.link(0), map[string]string{"Range": "bytes=0-0"})
 			if res.StatusCode != 206 || len(body) != 1 {
-				t.Fatalf("Probe: %d, %d Bytes", res.StatusCode, len(body))
+				t.Fatalf("probe: %d, %d bytes", res.StatusCode, len(body))
 			}
 		}
 		res, _ := r.visitor().get(sh.link(0), nil)
 		if res, body := r.visitor().get(sh.link(0), map[string]string{"If-None-Match": res.Header.Get("ETag")}); res.StatusCode != 304 || len(body) != 0 {
-			t.Fatalf("Unverändert: %d", res.StatusCode)
+			t.Fatalf("unchanged: %d", res.StatusCode)
 		}
 		r.visitor().get(sh.link(0), map[string]string{"Range": "bytes=99999-"})
 		a.want(200, "GET", "/api/admin/shares/"+sh.ID, nil, &sh)
 		if sh.DownloadCount != 1 {
-			t.Errorf("Gezählt: %d statt 1", sh.DownloadCount)
+			t.Errorf("counted: %d instead of 1", sh.DownloadCount)
 		}
 	}
 	for range 30 {
 		r.visitor().get(open.link(0), nil)
 	}
 	if n := tickets(); n != 1 {
-		t.Errorf("%d Tickets in der Datenbank", n)
+		t.Errorf("%d tickets in the database", n)
 	}
 }
 
@@ -431,17 +431,17 @@ func TestNewDownloadsPerAddressAreLimited(t *testing.T) {
 	t.Parallel()
 	r := newRig(t, behindProxy)
 	a := r.admin()
-	sh := a.share("Offen", nil, a.upload("a.bin", noise(3)))
+	sh := a.share("Open", nil, a.upload("a.bin", noise(3)))
 	last := 0
 	for range 230 {
 		res, _ := r.from(1).get(sh.link(0), nil)
 		last = res.StatusCode
 	}
 	if last != 429 {
-		t.Errorf("Nach 230 neuen Downloads: %d", last)
+		t.Errorf("after 230 new downloads: %d", last)
 	}
 	if res, _ := r.from(2).get(sh.link(0), nil); res.StatusCode != 200 {
-		t.Errorf("Eine andere Adresse: %d", res.StatusCode)
+		t.Errorf("another address: %d", res.StatusCode)
 	}
 }
 
@@ -450,27 +450,27 @@ func TestLockingWorksDuringLongCopy(t *testing.T) {
 	r, b := newR2Rig(t, nil)
 	a := r.admin()
 	first := a.upload("a.zip", noise(2000))
-	one := a.share("Erste", nil, first)
-	r.eventually("erste Kopie", func() bool { return r.ready(first) })
+	one := a.share("First", nil, first)
+	r.eventually("first copy", func() bool { return r.ready(first) })
 	b.mu.Lock()
 	b.hold = make(chan struct{})
 	b.mu.Unlock()
-	two := a.share("Zweite", nil, a.upload("b.zip", noise(3000)))
+	two := a.share("Second", nil, a.upload("b.zip", noise(3000)))
 	uploading := func() bool { b.mu.Lock(); defer b.mu.Unlock(); return len(b.parts) == 1 }
-	r.eventually("zweite Kopie läuft", uploading)
+	r.eventually("second copy is running", uploading)
 	a.want(200, "PATCH", "/api/admin/shares/"+one.ID, map[string]any{"locked": true}, nil)
-	r.eventually("erste Kopie weg, während die zweite läuft", func() bool { return b.count() == 0 })
+	r.eventually("first copy gone while the second is running", func() bool { return b.count() == 0 })
 	if !uploading() {
-		t.Fatal("Die zweite Kopie wurde gestört")
+		t.Fatal("the second copy was disturbed")
 	}
 	a.want(200, "PATCH", "/api/admin/shares/"+two.ID, map[string]any{"locked": true}, nil)
-	r.eventually("zweite Kopie abgebrochen", func() bool { return !uploading() })
+	r.eventually("second copy aborted", func() bool { return !uploading() })
 	b.mu.Lock()
 	close(b.hold)
 	b.hold = nil
 	b.mu.Unlock()
 	a.want(200, "PATCH", "/api/admin/shares/"+one.ID, map[string]any{"locked": false}, nil)
-	r.eventually("nach dem Entsperren wieder da", func() bool { return r.ready(first) })
+	r.eventually("back after unlocking", func() bool { return r.ready(first) })
 }
 
 func TestPlainHTTPIsRedirected(t *testing.T) {
@@ -481,11 +481,11 @@ func TestPlainHTTPIsRedirected(t *testing.T) {
 		t.Errorf("%d %s", res.StatusCode, res.Header.Get("Location"))
 	}
 	if res, _ := r.visitor().get("/healthz", nil); res.StatusCode != 200 {
-		t.Errorf("Healthcheck: %d", res.StatusCode)
+		t.Errorf("health check: %d", res.StatusCode)
 	}
 	// At home nobody has a say in this.
 	r = newRig(t, nil)
 	if res, _ := r.visitor().get("/api/status", map[string]string{"X-Forwarded-Proto": "http"}); res.StatusCode != 200 {
-		t.Errorf("Zu Hause: %d", res.StatusCode)
+		t.Errorf("at home: %d", res.StatusCode)
 	}
 }

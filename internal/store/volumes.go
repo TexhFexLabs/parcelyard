@@ -322,6 +322,7 @@ func swap(ctx context.Context, tx *sql.Tx, old, id string, size int64, sha strin
 		{"UPDATE version_files SET file_id = ? WHERE file_id = ?", []any{id, old}},
 		{"INSERT INTO file_choices SELECT ?, choice FROM file_choices WHERE file_id = ? ON CONFLICT DO NOTHING", []any{id, old}},
 		{"UPDATE file_tags SET file_id = ? WHERE file_id = ?", []any{id, old}},
+		{"UPDATE given SET file_id = ? WHERE file_id = ?", []any{id, old}},
 		{"DELETE FROM files WHERE id = ?", []any{old}},
 	}
 	for _, st := range steps {

@@ -80,7 +80,7 @@ func Open(path string) (*Store, error) {
 	s := &Store{db: db, path: path}
 	if err := s.migrate(); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("Datenbank %s: %w", path, err)
+		return nil, fmt.Errorf("database %s: %w", path, err)
 	}
 	return s, nil
 }
@@ -109,7 +109,7 @@ func (s *Store) migrate() error {
 		return err
 	}
 	if before > 0 && before < len(migrations) {
-		// The way back, see docs/setup.md. Without this copy nothing is changed.
+		// The way back, see docs/guide/en/updates.md. Without this copy nothing is changed.
 		dir := filepath.Join(filepath.Dir(s.path), "backups")
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return err

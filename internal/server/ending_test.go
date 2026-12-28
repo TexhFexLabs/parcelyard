@@ -7,10 +7,10 @@ func TestDeletingEndsEmptyShares(t *testing.T) {
 	r := newRig(t, nil)
 	a := r.admin()
 	one, two, three := a.upload("a.txt", []byte("a")), a.upload("b.txt", []byte("b")), a.upload("c.txt", []byte("c"))
-	single, both := a.share("Einzeln", nil, one), a.share("Beide", nil, one, two)
-	root := a.folder(nil, "Reise")
+	single, both := a.share("Single", nil, one), a.share("Both", nil, one, two)
+	root := a.folder(nil, "Trip")
 	inside := a.uploadTo(root, "d.txt", []byte("d"))
-	folder := a.shareFolder("folder", "Norwegen", root, nil)
+	folder := a.shareFolder("folder", "Norway", root, nil)
 
 	type touched struct {
 		Name string
@@ -21,20 +21,20 @@ func TestDeletingEndsEmptyShares(t *testing.T) {
 		a.want(200, "POST", "/api/admin/deletion", map[string]any{"files": files, "folders": folders}, &out)
 		return
 	}
-	if got := ask([]string{one}, nil); len(got) != 2 || got[0] != (touched{"Einzeln", true}) || got[1] != (touched{"Beide", false}) {
-		t.Fatalf("Eine Datei: %+v", got)
+	if got := ask([]string{one}, nil); len(got) != 2 || got[0] != (touched{"Single", true}) || got[1] != (touched{"Both", false}) {
+		t.Fatalf("one file: %+v", got)
 	}
 	if got := ask([]string{one, two}, nil); len(got) != 2 || !got[0].Ends || !got[1].Ends {
-		t.Fatalf("Beide Dateien: %+v", got)
+		t.Fatalf("both files: %+v", got)
 	}
 	if got := ask([]string{three}, nil); len(got) != 0 {
-		t.Fatalf("Nicht freigegeben: %+v", got)
+		t.Fatalf("not shared: %+v", got)
 	}
-	if got := ask([]string{inside}, nil); len(got) != 1 || got[0] != (touched{"Norwegen", false}) {
-		t.Fatalf("Im freigegebenen Ordner: %+v", got)
+	if got := ask([]string{inside}, nil); len(got) != 1 || got[0] != (touched{"Norway", false}) {
+		t.Fatalf("in the shared folder: %+v", got)
 	}
 	if got := ask(nil, []string{root}); len(got) != 1 || !got[0].Ends {
-		t.Fatalf("Der freigegebene Ordner: %+v", got)
+		t.Fatalf("the shared folder: %+v", got)
 	}
 
 	a.want(204, "DELETE", "/api/admin/files/"+one+"?shares=1", nil, nil)
@@ -54,10 +54,10 @@ func TestDeletionNamesSharesOfMembers(t *testing.T) {
 	r := newRig(t, nil)
 	m, _ := r.member(r.admin(), "mia", "member", 1<<30)
 	id := m.upload("a.txt", []byte("a"))
-	m.share("Ferien", nil, id)
+	m.share("Holidays", nil, id)
 	var out []struct{ Name string }
 	m.want(200, "POST", "/api/admin/deletion", map[string]any{"files": []string{id}}, &out)
-	if len(out) != 1 || out[0].Name != "Ferien" {
+	if len(out) != 1 || out[0].Name != "Holidays" {
 		t.Fatalf("%+q", out)
 	}
 }

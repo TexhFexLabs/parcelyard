@@ -1,9 +1,12 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
 	"os"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/TexhFexLabs/parcelyard/internal/update"
@@ -14,13 +17,21 @@ import (
 
 const imagePath = "PARCELYARD_IMAGE_PATH"
 
+var withData = []string{"serve", "setup", "connect", "devices", "open-home", "export", "import", "backup", "downgrade", "reset", "uninstall", "version"}
+
+// dataDir is the same as in internal/config, which is not read yet.
+func dataDir() string { return cmp.Or(strings.TrimSpace(os.Getenv("PARCELYARD_DATA")), "data") }
+
 func handOver() {
-	dir := os.Getenv("PARCELYARD_DATA")
-	// The health check runs every half minute and only asks over http.
-	if dir == "" || os.Getenv(update.ImageEnv) != "" || len(os.Args) > 1 && os.Args[1] == "health" {
+	dir, cmd := dataDir(), ""
+	if len(os.Args) > 1 {
+		cmd = os.Args[1]
+	}
+	// Only what works with the data. The health check runs every half minute and only asks over http.
+	if dir == "" || os.Getenv(update.ImageEnv) != "" || !slices.Contains(withData, cmd) {
 		return
 	}
-	path, newer, failed := update.Pick(dir, version)
+	path, newer, failed := update.Pick(dir, version, cmd == "serve")
 	if failed {
 		os.Setenv(update.BackEnv, "1")
 	}
@@ -30,9 +41,6 @@ func handOver() {
 	self, err := os.Executable()
 	if err != nil {
 		return
-	}
-	if len(os.Args) > 1 && os.Args[1] == "serve" {
-		update.Try(dir, newer)
 	}
 	os.Setenv(update.ImageEnv, version)
 	os.Setenv(imagePath, self)
@@ -46,11 +54,7 @@ func handOver() {
 // startOver is called before every start inside. If a newer version than the running one is there, the program of the image
 // begins again and hands over to it.
 func startOver() {
-	dir := os.Getenv("PARCELYARD_DATA")
-	if dir == "" {
-		return
-	}
-	if path, _, _ := update.Pick(dir, version); path == "" {
+	if path, _, _ := update.Pick(dataDir(), version, false); path == "" {
 		return
 	}
 	self := os.Getenv(imagePath)

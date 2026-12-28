@@ -4,23 +4,23 @@ import { qrCode } from './qr';
 
 describe('page text', () => {
   it('knows the common forms', () => {
-    const t = parseText('# Titel\n\nEin **fetter** und *schräger* `Text`\nmit [Link](https://a.de/x_(y)).\n\n- eins\n- zwei\n  weiter\n\n3. drei\n\n> Zitat\n\n```\n<b>\n```\n---');
+    const t = parseText('# Title\n\nA **bold** and *slanted* `text`\nwith [link](https://a.de/x_(y)).\n\n- one\n- two\n  more\n\n3. three\n\n> quote\n\n```\n<b>\n```\n---');
     expect(t.map((b) => b.kind)).toEqual(['heading', 'text', 'list', 'list', 'quote', 'code', 'line']);
     expect(t[1]).toEqual({
       kind: 'text',
       children: [
-        { kind: 'text', text: 'Ein ' },
-        { kind: 'strong', children: [{ kind: 'text', text: 'fetter' }] },
-        { kind: 'text', text: ' und ' },
-        { kind: 'em', children: [{ kind: 'text', text: 'schräger' }] },
+        { kind: 'text', text: 'A ' },
+        { kind: 'strong', children: [{ kind: 'text', text: 'bold' }] },
+        { kind: 'text', text: ' and ' },
+        { kind: 'em', children: [{ kind: 'text', text: 'slanted' }] },
         { kind: 'text', text: ' ' },
-        { kind: 'code', text: 'Text' },
-        { kind: 'text', text: '\nmit ' },
-        { kind: 'link', href: 'https://a.de/x_(y)', children: [{ kind: 'text', text: 'Link' }] },
+        { kind: 'code', text: 'text' },
+        { kind: 'text', text: '\nwith ' },
+        { kind: 'link', href: 'https://a.de/x_(y)', children: [{ kind: 'text', text: 'link' }] },
         { kind: 'text', text: '.' },
       ],
     });
-    expect(t[2]).toMatchObject({ ordered: false, items: [[{ text: 'eins' }], [{ text: 'zwei\nweiter' }]] });
+    expect(t[2]).toMatchObject({ ordered: false, items: [[{ text: 'one' }], [{ text: 'two\nmore' }]] });
     expect(t[3]).toMatchObject({ ordered: true, start: 3 });
   });
   it('opens nothing but pages and mails', () => {
