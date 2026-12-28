@@ -1,3 +1,4 @@
 /dist/
 # Imprint and privacy of the one who runs parcelyard.dev. Whoever puts up a copy needs their own.
 /legal.mjs
+/.cloudflare/
