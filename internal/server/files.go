@@ -101,7 +101,23 @@ func (s *Server) getBrowse(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return ok(w, map[string]any{"path": outwardTrail(r, trail), "folders": folders, "files": views})
+	// Which of them others on this server may look at. The ids of others never show up here.
+	all, err := s.store.GivenIDs(ctx)
+	if err != nil {
+		return err
+	}
+	given := []string{}
+	for _, f := range folders {
+		if all[f.ID] {
+			given = append(given, f.ID)
+		}
+	}
+	for _, f := range files {
+		if all[f.ID] {
+			given = append(given, f.ID)
+		}
+	}
+	return ok(w, map[string]any{"path": outwardTrail(r, trail), "folders": folders, "files": views, "given": given})
 }
 
 func (s *Server) findFiles(w http.ResponseWriter, r *http.Request) error {

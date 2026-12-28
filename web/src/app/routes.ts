@@ -36,6 +36,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'files' },
       { path: 'files', loadComponent: () => import('./pages/files').then((m) => m.Files) },
       { path: 'files/:folder', loadComponent: () => import('./pages/files').then((m) => m.Files) },
+      { path: 'given', loadComponent: () => import('./pages/given').then((m) => m.GivenPage) },
       { path: 'trash', canActivate: [only('mayChange')], loadComponent: () => import('./pages/trash').then((m) => m.Trash) },
       { path: 'shares', canActivate: [only('mayChange')], loadComponent: () => import('./pages/shares').then((m) => m.Shares) },
       { path: 'shares/:id', canActivate: [only('mayChange')], loadComponent: () => import('./pages/share-edit').then((m) => m.ShareEdit) },

@@ -339,6 +339,11 @@ func (s *Store) DeleteUser(ctx context.Context, id string, toTrash bool) (covers
 				return err
 			}
 		}
+		// Nothing is given to it any more, and what it has given ends like its shares: the files become the admin's.
+		if _, err := tx.ExecContext(ctx, area+` DELETE FROM given WHERE to_whom = ?1 OR folder_id IN (SELECT id FROM area)
+			OR file_id IN (SELECT id FROM files WHERE folder_id IN (SELECT id FROM area))`, id); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM api_keys WHERE id IN (SELECT key_id FROM key_owners WHERE user_id = ?)", id); err != nil {
 			return err
 		}

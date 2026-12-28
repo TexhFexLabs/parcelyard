@@ -50,8 +50,11 @@ var users string
 //go:embed 010_devices.sql
 var devices string
 
+//go:embed 011_given.sql
+var given string
+
 // migrations[n] lifts the database from version n to n+1. Append only.
-var migrations = []string{schema, keyRights, resume, storage, volumes, links, find, speed, users, devices}
+var migrations = []string{schema, keyRights, resume, storage, volumes, links, find, speed, users, devices, given}
 
 var (
 	ErrNotFound = errors.New("not found")

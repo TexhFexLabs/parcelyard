@@ -1,6 +1,7 @@
 /** What the server says, in German. The server itself only speaks English. Every message of internal/server has to be
  *  here, messages_test.go checks that. Those that end with a colon or a quotation mark go on with a detail. */
 export const SERVER_MESSAGES_DE: Record<string, string> = {
+  'One of these accounts does not exist any more.': 'Eines dieser Konten gibt es nicht mehr.',
   'The administration cannot be reached this way.': 'Die Verwaltung ist auf diesem Weg nicht erreichbar.',
   'This request did not come the way it should. If you run a proxy, use the template from the settings.': 'Diese Anfrage kam nicht auf dem vorgesehenen Weg an. Bei einem eigenen Proxy hilft die Vorlage aus den Einstellungen.',
   'This port is only for your own network. For visitors there is another one, see the settings.': 'Dieser Anschluss ist nur für dein eigenes Netz. Für Besucher gibt es einen anderen, siehe Einstellungen.',

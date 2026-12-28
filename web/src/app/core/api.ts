@@ -96,6 +96,8 @@ export interface Earlier {
   replacedAt: number;
 }
 export interface Listing {
+  /** Ids of those in it that others on this server may look at. */
+  given?: string[];
   path: Folder[];
   folders: Folder[];
   files: StoredFile[];

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api, Found, FoundFolder, Folder, Listing, ServerUpload, StoredFile } from '../core/api';
 import { Filters, NO_FILTERS, Sort, SortBy, isSearch, sorted, toQuery } from '../core/filters';
+import { Given } from '../core/given';
 import { I18n } from '../core/i18n';
 import { inLanes } from '../core/lanes';
 import { recall, remember } from '../core/memory';
@@ -32,6 +33,7 @@ import { ViewItem, Viewer } from '../ui/viewer/viewer';
 import { Windowed } from '../ui/window';
 import { FileDetails } from './file-details';
 import { FindBar } from './find-bar';
+import { GiveDialog, GiveTarget } from './give-dialog';
 import { HistoryDialog } from './history-dialog';
 import { ShareDialog } from './share-dialog';
 import { StorageDialog } from './storage-dialog';
@@ -44,7 +46,7 @@ interface Dropped {
 
 @Component({
   selector: 'py-files',
-  imports: [AddButton, Dialog, DropFolder, FileDetails, FindBar, FormsModule, HistoryDialog, Icon, Loading, Menu, NgTemplateOutlet, Picker, PlaceLabel, RouterLink, ShareDialog, StorageDialog, TagChip, TagsDialog, Thumb, Viewer],
+  imports: [AddButton, Dialog, DropFolder, FileDetails, FindBar, GiveDialog, FormsModule, HistoryDialog, Icon, Loading, Menu, NgTemplateOutlet, Picker, PlaceLabel, RouterLink, ShareDialog, StorageDialog, TagChip, TagsDialog, Thumb, Viewer],
   templateUrl: './files.html',
   styleUrl: './files.scss',
   host: {
@@ -96,6 +98,9 @@ export class Files {
   protected readonly tagging = signal<StoredFile[] | null>(null);
   protected readonly flash = signal('');
   protected readonly sharing = signal<string[] | null>(null);
+  protected readonly giving = signal<GiveTarget | null>(null);
+  protected readonly given = inject(Given);
+  protected readonly isGiven = (id: string) => !this.searching() && !!this.listing()?.given?.includes(id);
   protected readonly sharingFolder = signal<{ kind: 'folder' | 'request'; id: string; name: string } | null>(null);
   protected readonly storing = signal<StoredFile[] | null>(null);
   /** Without R2 every file is on the server, there is nothing to tell. */

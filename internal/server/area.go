@@ -13,7 +13,8 @@ import (
 
 // Every account has an area of its own: a folder with everything below it, and shares, tags, keys and trash that are
 // entered under its name. The admin has the rest. Nobody gets into the area of another, the admin included, and what
-// lies there answers exactly like something that does not exist.
+// lies there answers exactly like something that does not exist. The only exception is what somebody has given to others
+// on purpose, see given.go, and that has routes of its own.
 //
 // A management route is only open to the admin unless it says otherwise, and every id in its address has to be named
 // with what it stands for. That is checked when the server starts, so a new route cannot forget it. Ids in the body or

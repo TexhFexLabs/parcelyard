@@ -103,3 +103,5 @@ table.is-fixed .pick { width: 16px; padding: 0; }
   .from { position: relative; z-index: 1; }
   td.place { position: relative; button::after { content: ''; position: absolute; inset: 0; } }
 }
+
+.given { display: inline-flex; flex: none; color: var(--fg-3); }

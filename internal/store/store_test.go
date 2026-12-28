@@ -343,7 +343,7 @@ func TestWayBack(t *testing.T) {
 				"speeds", "space_days", "line_days", "file_dates",
 				"tags", "file_tags", "file_tags_tag", "files_created", "folders_parent", "files_folder",
 				"users", "user_sessions", "user_sessions_user", "user_passkeys", "user_passkeys_user", "invites", "share_owners", "share_owners_user",
-				"tag_owners", "tag_owners_user", "key_owners", "key_owners_user", "trash_owners", "trash_owners_user", "devices"}, name) {
+				"tag_owners", "tag_owners_user", "key_owners", "key_owners_user", "trash_owners", "trash_owners_user", "devices", "given", "given_to"}, name) {
 				out = append(out, name+": "+sql)
 			}
 		}

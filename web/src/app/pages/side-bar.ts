@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, output, signal, untracked } from '
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { Given } from '../core/given';
 import { I18n } from '../core/i18n';
 import { Moves } from '../core/moves';
 import { Session } from '../core/session';
@@ -29,6 +30,9 @@ import { TagsDialog } from './tags-dialog';
     <a class="brand" routerLink="/admin"><py-mark />Parcelyard</a>
     <nav [attr.aria-label]="t.nav.label">
       <a routerLink="/admin/files" routerLinkActive="is-on" ariaCurrentWhenActive="page" [pyDropFolder]="null" [dropName]="t.files.title"><py-icon name="folder" />{{ t.nav.files }}</a>
+      @if (given.others()) {
+        <a routerLink="/admin/given" routerLinkActive="is-on" ariaCurrentWhenActive="page"><py-icon name="inbox" />{{ t.given.nav }}@if (given.fresh(); as n) {<span class="new mono" [attr.aria-label]="t.given.news(n)">{{ n }}</span>}</a>
+      }
       @if (session.mayChange()) {
         <a routerLink="/admin/shares" routerLinkActive="is-on" ariaCurrentWhenActive="page"><py-icon name="link" />{{ t.nav.shares }}</a>
       }
@@ -100,6 +104,7 @@ export class SideBar {
   readonly signOut = output<void>();
   protected readonly i18n = inject(I18n);
   protected readonly tags = inject(Tags);
+  protected readonly given = inject(Given);
   protected readonly session = inject(Session);
   protected readonly managing = signal(false);
   private readonly router = inject(Router);

@@ -373,6 +373,18 @@ func (s *Server) routes() {
 	s.admin("PATCH /folders/{id}", fullKey, s.patchFolder, members, its(ownFolder))
 	s.admin("DELETE /folders/{id}", fullKey, s.deleteFolder, members, its(ownFolder))
 
+	s.admin("GET /people", fullKey, s.getPeople, members)
+	s.admin("GET /files/{id}/given", fullKey, s.getFileGiven, members, its(ownFile))
+	s.admin("PUT /files/{id}/given", fullKey, s.putFileGiven, members, its(ownFile))
+	s.admin("GET /folders/{id}/given", fullKey, s.getFolderGiven, members, its(ownFolder))
+	s.admin("PUT /folders/{id}/given", fullKey, s.putFolderGiven, members, its(ownFolder))
+	s.admin("GET /given", fullKey, s.getGiven, everyone)
+	s.admin("GET /given/folders/{id}", fullKey, s.getGivenFolder, everyone, its(givenFolder))
+	s.admin("GET /given/files/{id}/download", fullKey, s.downloadFile, everyone, its(givenFile))
+	s.admin("GET /given/files/{id}/preview", fullKey, s.previewFile, everyone, its(givenFile))
+	s.admin("GET /given/files/{id}/thumb", fullKey, s.thumbFile, everyone, its(givenFile))
+	s.admin("GET /given/files/{id}/wave", fullKey, s.waveFile, everyone, its(givenFile))
+
 	s.admin("GET /uploads", uploadKey, s.getUploads, members)
 	s.admin("POST /uploads", uploadKey, s.postUpload, members)
 	s.admin("GET /uploads/{id}", uploadKey, s.getUpload, members, its(ownUpload))

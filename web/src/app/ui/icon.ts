@@ -10,6 +10,7 @@ const PATHS = {
   text: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',
   list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   tiles: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
+  inbox: 'M4 13l3-8h10l3 8v6H4zM4 13h5l1 2.5h4l1-2.5h5',
   filter: 'M4 7h16M7 12h10M10 17h4',
   tag: 'M4 4h7.5L20 12.5 12.5 20 4 11.5zM8 8h.01',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.8h.01',

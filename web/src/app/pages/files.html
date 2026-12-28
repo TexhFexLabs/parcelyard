@@ -140,6 +140,7 @@
                       <small class="cut">{{ where(f.path) }}</small>
                     }
                   </div>
+                  @if (isGiven(f.id)) {<span class="given" [title]="t.given.marked"><py-icon name="people" [size]="14" /><span class="sr">{{ t.given.marked }}</span></span>}
                 </div>
               </td>
               @if (showPlaces()) {
@@ -176,6 +177,7 @@
                   @if (f.shares) {
                     <span class="tag">{{ t.files.shared(f.shares) }}</span>
                   }
+                  @if (isGiven(f.id)) {<span class="given" [title]="t.given.marked"><py-icon name="people" [size]="14" /><span class="sr">{{ t.given.marked }}</span></span>}
                 </div>
               </td>
               @if (showPlaces()) {
@@ -233,6 +235,9 @@
   @if (session.mayChange()) {
     <py-menu [label]="t.files.menu(f.name)">
       <button type="button" role="menuitem" (click)="sharingFolder.set({ kind: 'folder', id: f.id, name: f.name })">{{ t.kinds.shareFolder }}</button>
+      @if (given.others()) {
+        <button type="button" role="menuitem" (click)="giving.set({ kind: 'folder', id: f.id, name: f.name })">{{ t.given.give }}</button>
+      }
       <button type="button" role="menuitem" (click)="sharingFolder.set({ kind: 'request', id: f.id, name: f.name })">{{ t.kinds.names.request }}</button>
       <button type="button" role="menuitem" (click)="startNaming('folders', f.id, f.name)">{{ t.rename }}</button>
       <button type="button" role="menuitem" (click)="moving.set([f.id])">{{ t.files.move }}</button>
@@ -251,6 +256,9 @@
     }
     @if (session.mayChange()) {
       <button type="button" role="menuitem" (click)="sharing.set([f.id])">{{ t.files.share }}</button>
+      @if (given.others()) {
+        <button type="button" role="menuitem" (click)="giving.set({ kind: 'file', id: f.id, name: f.name })">{{ t.given.give }}</button>
+      }
     }
     <a role="menuitem" class="plain" [href]="'/api/admin/files/' + f.id + '/download'" download [attr.data-name]="f.name">{{ t.files.download }}</a>
     @if (session.mayChange()) {
@@ -321,4 +329,8 @@
 }
 @if (sharing(); as ids) {
   <py-share-dialog [fileIds]="ids" (closed)="sharing.set(null); refresh()" />
+}
+
+@if (giving(); as g) {
+  <py-give-dialog [target]="g" (saved)="refresh()" (closed)="giving.set(null)" />
 }

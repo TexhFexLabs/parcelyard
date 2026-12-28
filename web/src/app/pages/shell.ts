@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Api } from '../core/api';
+import { Given } from '../core/given';
 import { I18n } from '../core/i18n';
 import { Screen } from '../core/screen';
 import { Session } from '../core/session';
@@ -44,6 +45,9 @@ import { UploadDock } from './upload-dock';
             <div class="end">
               <py-prefs />
               <py-menu [label]="t.more">
+                @if (given.others()) {
+                  <a role="menuitem" class="plain" routerLink="/admin/given"><py-icon name="inbox" />{{ t.given.nav }}@if (given.fresh(); as n) { ({{ n }})}</a>
+                }
                 @if (session.mayChange()) {
                   <a role="menuitem" class="plain" routerLink="/admin/trash"><py-icon name="trash" />{{ t.side.trash }}</a>
                   <button type="button" role="menuitem" (click)="managing.set(true)"><py-icon name="tag" />{{ t.tags.title }}</button>
@@ -74,12 +78,14 @@ export class Shell {
   protected readonly screen = inject(Screen);
   protected readonly session = inject(Session);
   protected readonly managing = signal(false);
+  protected readonly given = inject(Given);
   private readonly api = inject(Api);
   private readonly toasts = inject(Toasts);
   private readonly storage = inject(Storage);
   private readonly tags = inject(Tags);
 
   constructor() {
+    this.given.load().catch(() => {}); // then the entry is missing, everything else works
     // The side bar reads these by itself, and again after every change.
     if (!this.screen.wide()) Promise.all([this.storage.load(), this.tags.load()]).catch((err) => this.toasts.fail(err));
   }
