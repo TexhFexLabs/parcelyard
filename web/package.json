@@ -24,5 +24,13 @@
     "jsdom": "^28.0.0",
     "typescript": "~5.9.3",
     "vitest": "^4.0.8"
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.0",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "semver": "^7.8.6"
   }
 }

@@ -1,4 +1,4 @@
-# shellcheck shell=bash disable=SC2154,SC2034
+# shellcheck shell=bash disable=SC2154,SC2034,SC2120
 # Shared by install.sh and deploy/uninstall.sh: a calm screen, and everything else goes into a log file.
 # Works with the old bash of macOS. Without a terminal there is one line for each step, no colours and no movement.
 

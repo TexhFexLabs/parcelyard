@@ -1,6 +1,6 @@
 version: 2
 updates:
   - { package-ecosystem: gomod, directory: /, schedule: { interval: weekly }, groups: { go: { patterns: ["*"] } } }
-  - { package-ecosystem: npm, directory: /web, schedule: { interval: weekly }, groups: { web: { patterns: ["*"] } } }
+  - { package-ecosystem: npm, directory: /web, schedule: { interval: weekly }, groups: { web: { patterns: ["*"] } }, ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }] }
   - { package-ecosystem: github-actions, directory: /, schedule: { interval: monthly }, groups: { actions: { patterns: ["*"] } } }
-  - { package-ecosystem: docker, directory: /, schedule: { interval: weekly }, groups: { images: { patterns: ["*"] } } }
+  - { package-ecosystem: docker, directory: /, schedule: { interval: weekly }, groups: { images: { patterns: ["*"] } }, ignore: [{ dependency-name: node, update-types: ["version-update:semver-major"] }] }
