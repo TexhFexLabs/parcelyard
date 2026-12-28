@@ -17,10 +17,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/r2"
-	"github.com/parcelyard/parcelyard/internal/store"
-	"github.com/parcelyard/parcelyard/internal/ways"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/r2"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/ways"
 )
 
 type Mode string
@@ -165,6 +165,9 @@ func Run(ctx context.Context, cfg *config.Config, o *Order, transport http.Round
 		names := []string{"blobs", "uploads"}
 		if i == 0 {
 			names = append(names, "covers", "thumbs", "missing", "backups", "import.lock", "settings.json", "tailscale")
+			if o.Mode == Uninstall {
+				names = append(names, "app") // newer versions, see package update
+			}
 		}
 		for _, name := range names {
 			path := filepath.Join(v.Dir, name)

@@ -13,13 +13,14 @@ import { Icon } from '../ui/icon';
 import { Mark } from '../ui/mark';
 import { Menu } from '../ui/menu';
 import { Prefs } from '../ui/prefs';
+import { UpdateBanner } from '../ui/update-banner';
 import { SideBar } from './side-bar';
 import { TagsDialog } from './tags-dialog';
 import { UploadDock } from './upload-dock';
 
 @Component({
   selector: 'py-shell',
-  imports: [ConfirmHost, Icon, Mark, Menu, Prefs, RouterLink, RouterLinkActive, RouterOutlet, SideBar, TagsDialog, UploadDock],
+  imports: [ConfirmHost, Icon, Mark, Menu, Prefs, RouterLink, RouterLinkActive, RouterOutlet, SideBar, TagsDialog, UpdateBanner, UploadDock],
   template: `
     @let t = i18n.t();
     <a class="btn btn-primary skip" href="#main" (click)="skip($event)">{{ t.skip }}</a>
@@ -63,7 +64,7 @@ import { UploadDock } from './upload-dock';
           </div>
         </header>
       }
-      <main id="main" class="page" tabindex="-1"><router-outlet /></main>
+      <main id="main" class="page" tabindex="-1">@if (session.admin()) {<py-update-banner />}<router-outlet /></main>
     </div>
     @if (managing()) {
       <py-tags-dialog (closed)="managing.set(false)" />

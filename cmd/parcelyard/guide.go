@@ -11,11 +11,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/parcelyard/parcelyard/internal/cloudflare"
-	"github.com/parcelyard/parcelyard/internal/server"
-	"github.com/parcelyard/parcelyard/internal/settings"
-	"github.com/parcelyard/parcelyard/internal/store"
-	"github.com/parcelyard/parcelyard/internal/tui"
+	"github.com/TexhFexLabs/parcelyard/internal/cloudflare"
+	"github.com/TexhFexLabs/parcelyard/internal/server"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/tui"
 )
 
 // The assistant of the browser for a terminal: the same questions in the same order, see web/src/app/pages/welcome.ts.

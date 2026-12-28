@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/r2"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/r2"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // A folder as a share. Visitors name folders and files by their ids, and every single one is looked up from below: it

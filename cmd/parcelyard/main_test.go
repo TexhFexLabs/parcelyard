@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/server"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/server"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // TestStopsInTime fills the server with downloads nobody reads and asks it to stop. Docker waits 30 seconds.

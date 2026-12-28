@@ -3,7 +3,7 @@ package server
 import (
 	"strings"
 
-	"github.com/parcelyard/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
 )
 
 // Templates for the common proxies. All of them do the same: pass on every size, say who the visitor is, prove with a

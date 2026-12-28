@@ -12,7 +12,7 @@ import (
 
 	"software.sslmate.com/src/go-pkcs12"
 
-	"github.com/parcelyard/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
 )
 
 type handed struct {

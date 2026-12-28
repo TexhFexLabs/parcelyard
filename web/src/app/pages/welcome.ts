@@ -14,6 +14,7 @@ import { Prefs } from '../ui/prefs';
 import { WayState } from '../ui/way-state';
 import { WhoGetsIn } from '../ui/who-gets-in';
 import { DeviceList } from './device-list';
+import { Info } from '../ui/info';
 
 interface Look {
   missing: string[];
@@ -27,7 +28,7 @@ interface Look {
  *  opened again from the settings. */
 @Component({
   selector: 'py-welcome',
-  imports: [Choices, ConfirmHost, DeviceList, FormsModule, Icon, Mark, Prefs, RouterLink, WayState, WhoGetsIn],
+  imports: [Choices, ConfirmHost, DeviceList, FormsModule, Icon, Info, Mark, Prefs, RouterLink, WayState, WhoGetsIn],
   templateUrl: './welcome.html',
   styleUrl: './welcome.scss',
 })
@@ -177,6 +178,7 @@ export class Welcome {
       this.shareHost.set(h.shareHost);
       this.adminHost.set(h.adminHost);
       const look = await this.api.post<Look>('/cloudflare/look', this.cloudWish());
+      if (this.zone() !== zone) return; // another domain has been chosen in the meantime
       if (look.taken.length) continue;
       this.look.set(look);
       return;

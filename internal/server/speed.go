@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/r2"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/r2"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // Speed is only measured when the owner asks for it, and only one measurement runs at a time: two would halve each other.

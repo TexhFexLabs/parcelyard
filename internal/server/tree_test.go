@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
 )
 
 // picture describes a tree: folders, contents and dates.

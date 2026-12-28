@@ -1,4 +1,4 @@
-module github.com/parcelyard/parcelyard
+module github.com/TexhFexLabs/parcelyard
 
 go 1.27.5
 

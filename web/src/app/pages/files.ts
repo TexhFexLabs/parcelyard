@@ -38,6 +38,7 @@ import { HistoryDialog } from './history-dialog';
 import { ShareDialog } from './share-dialog';
 import { StorageDialog } from './storage-dialog';
 import { TagsDialog } from './tags-dialog';
+import { Info } from '../ui/info';
 
 interface Dropped {
   file: File;
@@ -46,7 +47,7 @@ interface Dropped {
 
 @Component({
   selector: 'py-files',
-  imports: [AddButton, Dialog, DropFolder, FileDetails, FindBar, GiveDialog, FormsModule, HistoryDialog, Icon, Loading, Menu, NgTemplateOutlet, Picker, PlaceLabel, RouterLink, ShareDialog, StorageDialog, TagChip, TagsDialog, Thumb, Viewer],
+  imports: [AddButton, Dialog, DropFolder, FileDetails, FindBar, FormsModule, GiveDialog, HistoryDialog, Icon, Info, Loading, Menu, NgTemplateOutlet, Picker, PlaceLabel, RouterLink, ShareDialog, StorageDialog, TagChip, TagsDialog, Thumb, Viewer],
   templateUrl: './files.html',
   styleUrl: './files.scss',
   host: {

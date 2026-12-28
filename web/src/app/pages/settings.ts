@@ -14,11 +14,13 @@ import { OwnRoom } from '../ui/own-room';
 import { StorageChoice } from '../ui/storage-choice';
 import { ConnectionBox } from './connection-box';
 import { R2Access } from './r2-access';
+import { UpdateBox } from './update-box';
 import { Wipe } from './wipe';
+import { Info } from '../ui/info';
 
 @Component({
   selector: 'py-settings',
-  imports: [ConnectionBox, Copy, Dialog, FormsModule, Loading, OwnRoom, R2Access, RouterLink, StorageChoice, Wipe],
+  imports: [ConnectionBox, Copy, Dialog, FormsModule, Info, Loading, OwnRoom, R2Access, RouterLink, StorageChoice, UpdateBox, Wipe],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })

@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // An upload is cut into parts of a fixed size. Each part is written straight to its place in the target file and

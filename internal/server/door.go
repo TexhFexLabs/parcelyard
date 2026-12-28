@@ -15,8 +15,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/parcelyard/parcelyard/internal/settings"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // Door is where a request came in. Every door has a listener of its own, so nobody can pretend to come from elsewhere.

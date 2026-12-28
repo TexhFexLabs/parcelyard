@@ -23,7 +23,7 @@ const BASE = '/api/admin/given/files/';
     <div class="page-head">
       <div class="where">
         @if (at()) {<nav class="trail" [attr.aria-label]="t.given.nav"><a class="plain" routerLink="/admin/given">{{ t.given.nav }}</a></nav>}
-        <h1>{{ at() ? folder()?.path?.[0]?.name : t.given.nav }}@if (!at()) {<py-info [text]="t.given.info" [about]="t.given.nav" />}</h1>
+        <h1>{{ at() ? folder()?.path?.[0]?.name : t.given.nav }}@if (!at()) {<py-info tip="given" />}</h1>
       </div>
     </div>
     @if (at()) {
@@ -70,7 +70,6 @@ const BASE = '/api/admin/given/files/';
   `,
   styles: `
     :host { display: block; }
-    h1 { display: flex; align-items: center; gap: 10px; }
     .trail { margin-bottom: 4px; font-size: 13px; a { color: var(--fg-2); &:hover { color: var(--fg); } } }
     .inside { padding: 18px 24px 22px; container-type: inline-size; }
     li { position: relative; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 12px 8px 20px; &:hover { background: var(--hover); } }

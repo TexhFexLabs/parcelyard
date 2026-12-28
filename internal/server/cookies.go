@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // seal signs a value for one purpose and a limited time, so the browser can keep it for us and nobody can fill our

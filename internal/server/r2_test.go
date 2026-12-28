@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
 )
 
 // bucket is a stand-in for R2 that knows just the calls Parcelyard makes.

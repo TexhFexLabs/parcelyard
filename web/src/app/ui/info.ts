@@ -18,8 +18,8 @@ const KIND = (() => {
   selector: 'py-info',
   imports: [Icon],
   template: `
-    <button #button type="button" [attr.aria-label]="i18n.t().moreAbout(about())" [attr.aria-expanded]="open()" [attr.aria-controls]="id" (pointerenter)="soon($event)" (pointerleave)="later()" (focus)="focused()" (blur)="later()" (click)="press($event)"><py-icon name="info" [size]="14" /></button>
-    <span #box class="box" [id]="id" [attr.popover]="kind" role="tooltip" (toggle)="open.set($any($event).newState === 'open')" (pointerenter)="stay()" (pointerleave)="later()">{{ text() }}</span>
+    <button #button type="button" [attr.aria-label]="i18n.t().moreAbout(about() || i18n.t().tips[tip()]?.[0] || '')" [attr.aria-expanded]="open()" [attr.aria-controls]="id" (pointerenter)="soon($event)" (pointerleave)="later()" (focus)="focused()" (blur)="later()" (click)="press($event)"><py-icon name="info" [size]="14" /></button>
+    <span #box class="box" [id]="id" [attr.popover]="kind" role="tooltip" (toggle)="open.set($any($event).newState === 'open')" (pointerenter)="stay()" (pointerleave)="later()">{{ text() || i18n.t().tips[tip()]?.[1] }}</span>
   `,
   styles: `
     :host { display: inline-flex; vertical-align: -3px; }
@@ -29,7 +29,9 @@ const KIND = (() => {
   `,
 })
 export class Info {
-  readonly text = input.required<string>();
+  readonly text = input('');
+  /** Or the name of an explanation in the texts. */
+  readonly tip = input('');
   /** What it is about, for those who hear the page. */
   readonly about = input('');
   protected readonly i18n = inject(I18n);

@@ -56,3 +56,13 @@ describe('the assistant', () => {
     }
   });
 });
+
+describe('the small signs', () => {
+  it('have an explanation in both languages', () => {
+    expect(Object.keys(de.tips)).toEqual(Object.keys(en.tips));
+    for (const t of [de.tips, en.tips] as Record<string, string[]>[]) for (const [k, [what, text]] of Object.entries(t)) {
+      expect(what.length, k).toBeGreaterThan(2);
+      expect(text.length, k).toBeLessThan(260); // it is a hint, not a chapter
+    }
+  });
+});

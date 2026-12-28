@@ -1,12 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, User } from '../core/api';
+import { Given } from '../core/given';
 import { I18n } from '../core/i18n';
 import { Toasts } from '../core/toasts';
 import { Copy } from '../ui/copy';
 import { Dialog } from '../ui/dialog';
 import { Loading } from '../ui/loading';
 import { Menu } from '../ui/menu';
+import { Info } from '../ui/info';
 
 const GB = 1e9;
 export const USER_NAME = /^[a-z0-9][a-z0-9._-]{1,31}$/;
@@ -14,7 +16,7 @@ export const USER_NAME = /^[a-z0-9][a-z0-9._-]{1,31}$/;
 /** Everybody besides the admin: who may in, with how much room, and since when they were not here. */
 @Component({
   selector: 'py-users',
-  imports: [Copy, Dialog, FormsModule, Loading, Menu],
+  imports: [Copy, Dialog, FormsModule, Info, Loading, Menu],
   templateUrl: './users.html',
   styleUrl: './users.scss',
 })
@@ -33,6 +35,7 @@ export class Users {
   protected readonly busy = signal(false);
   protected readonly complete = computed(() => (this.room() ?? 0) > 0 && (this.dialog()?.kind !== 'new' || USER_NAME.test(this.name().trim().toLowerCase())));
   private readonly api = inject(Api);
+  private readonly given = inject(Given);
   private readonly toasts = inject(Toasts);
 
   constructor() {
@@ -95,6 +98,7 @@ export class Users {
           await this.api.delete(`/users/${user!.id}?files=${this.files()}`);
       }
       await this.load();
+      void this.given.load(); // whether there is anybody to share with
       if (!this.link()) d.close();
     } catch (err) {
       this.error.set(this.i18n.error(err));

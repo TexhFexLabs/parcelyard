@@ -1,5 +1,5 @@
 // Texte der Website, deutsch und englisch. Nur behaupten, was die veröffentlichte Version wirklich kann.
-export const REPO = 'https://github.com/parcelyard/parcelyard';
+export const REPO = 'https://github.com/TexhFexLabs/parcelyard';
 
 // null, solange nichts veröffentlicht ist. Danach: { version: '0.1.0', date: '2027-03-01' }
 export const RELEASE = null;

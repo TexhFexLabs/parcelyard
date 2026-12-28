@@ -12,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/cli"
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/server"
-	"github.com/parcelyard/parcelyard/internal/tui"
-	"github.com/parcelyard/parcelyard/internal/wipe"
+	"github.com/TexhFexLabs/parcelyard/internal/cli"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/server"
+	"github.com/TexhFexLabs/parcelyard/internal/tui"
+	"github.com/TexhFexLabs/parcelyard/internal/wipe"
 )
 
 const cleanHelp = `parcelyard reset [--yes]

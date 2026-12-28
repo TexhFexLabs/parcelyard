@@ -1,6 +1,6 @@
 @let t = i18n.t();
 <div class="page-head">
-  <h1>{{ t.users.title }}</h1>
+  <h1>{{ t.users.title }}<py-info tip="users" /></h1>
   <div class="page-actions"><button type="button" class="btn btn-primary" (click)="open('new')">{{ t.users.invite }}</button></div>
 </div>
 <section class="box" [attr.aria-label]="t.users.title">
@@ -87,12 +87,12 @@
               <label class="field"><span class="label">{{ t.signIn.name }}</span><input class="input mono" name="name" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus required maxlength="32" [(ngModel)]="name" /><span class="hint">{{ t.users.nameHint }}</span></label>
             }
             <fieldset class="field">
-              <legend class="label">{{ t.users.role }}</legend>
+              <legend class="label">{{ t.users.role }}<py-info tip="role" /></legend>
               @for (r of $any(['member', 'reader']); track r) {
                 <label class="line"><input type="radio" name="role" [value]="r" [(ngModel)]="role" /><span><b>{{ t.users.roles[r] }}</b><small>{{ t.users.roleTexts[r] }}</small></span></label>
               }
             </fieldset>
-            <label class="field"><span class="label">{{ t.users.quota }}</span><span class="unit"><input class="input mono" type="number" name="room" min="0.1" max="1000000" step="any" inputmode="decimal" required [(ngModel)]="room" />GB</span><span class="hint">{{ t.users.quotaHint }}</span></label>
+            <label class="field"><span class="label">{{ t.users.quota }}<py-info tip="quota" /></span><span class="unit"><input class="input mono" type="number" name="room" min="0.1" max="1000000" step="any" inputmode="decimal" required [(ngModel)]="room" />GB</span><span class="hint">{{ t.users.quotaHint }}</span></label>
           }
         }
         <div role="alert">

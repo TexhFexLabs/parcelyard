@@ -17,13 +17,13 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/parcelyard/parcelyard/internal/cli"
-	"github.com/parcelyard/parcelyard/internal/cloudflare"
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/server"
-	"github.com/parcelyard/parcelyard/internal/settings"
-	"github.com/parcelyard/parcelyard/internal/store"
-	"github.com/parcelyard/parcelyard/internal/tui"
+	"github.com/TexhFexLabs/parcelyard/internal/cli"
+	"github.com/TexhFexLabs/parcelyard/internal/cloudflare"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/server"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/tui"
 )
 
 const connectHelp = `parcelyard connect

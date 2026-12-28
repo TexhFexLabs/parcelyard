@@ -3,7 +3,7 @@ package r2
 import (
 	"testing"
 
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 func TestPlaces(t *testing.T) {

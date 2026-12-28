@@ -20,7 +20,7 @@ import (
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // The picture messengers show for a link when the share has no cover: 1200 by 630, drawn here with our own typeface.

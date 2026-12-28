@@ -23,8 +23,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/devicecert"
-	"github.com/parcelyard/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/devicecert"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
 )
 
 func TestTemplatesAreFilledIn(t *testing.T) {

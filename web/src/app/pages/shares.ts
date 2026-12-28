@@ -10,17 +10,18 @@ import { Menu } from '../ui/menu';
 import { Loading } from '../ui/loading';
 import { QuickLink } from './quick-link';
 import { ShareDialog } from './share-dialog';
+import { Info } from '../ui/info';
 
 type Column = 'name' | 'month' | 'views' | 'downloads' | 'sent' | 'ends' | 'state';
 const DAY = 86400;
 
 @Component({
   selector: 'py-shares',
-  imports: [Copy, Icon, Loading, Menu, QuickLink, RouterLink, ShareDialog],
+  imports: [Copy, Icon, Info, Loading, Menu, QuickLink, RouterLink, ShareDialog],
   template: `
     @let t = i18n.t();
     <div class="page-head">
-      <h1>{{ t.shares.title }}</h1>
+      <h1>{{ t.shares.title }}<py-info tip="shares" /></h1>
       <div class="page-actions"><button type="button" class="btn btn-primary" (click)="creating.set(true)"><py-icon name="plus" />{{ t.shares.create }}</button></div>
     </div>
     <section class="box quick" aria-labelledby="h-quick"><py-quick-link (created)="load()" /></section>

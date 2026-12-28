@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // Nobody may see anything of another account: no content, no name, and not even that something is there. These tests know
@@ -204,6 +204,10 @@ var probes = map[string]probe{
 	"GET /given/files/{id}/preview":      {want: 404, path: at("/given/files/{}/preview", aFile)},
 	"GET /given/files/{id}/thumb":        {want: 404, path: at("/given/files/{}/thumb", aFile)},
 	"GET /given/files/{id}/wave":         {want: 404, path: at("/given/files/{}/wave", aFile)},
+	"GET /update":                        {want: 403},
+	"PUT /update":                        {want: 403, body: says(obj{"mode": "off"})},
+	"POST /update/check":                 {want: 403},
+	"POST /update/install":               {want: 403},
 	"GET /connection":                    {want: 403},
 	"PUT /connection":                    {want: 403, body: says(obj{"way": "home"})},
 	"GET /connection/template/{kind}":    {want: 403, path: just("/connection/template/caddy")},
@@ -543,7 +547,7 @@ func TestNoWayIntoForeignAreas(t *testing.T) {
 		switch {
 		case w.pattern == "DELETE /sessions" || w.pattern == "DELETE /trash" || w.pattern == "PUT /password" || w.pattern == "POST /passkeys/finish" || w.pattern == "DELETE /passkeys/{id}" ||
 			strings.HasPrefix(w.pattern, "PUT /home") || w.pattern == "PUT /storage" || w.pattern == "PUT /volume" || w.pattern == "POST /users" || w.pattern == "POST /tags" ||
-			strings.HasPrefix(w.pattern, "DELETE /transfers") || strings.HasSuffix(w.pattern, " /wipe") || hasAny(w.pattern, " /connection", " /limits", " /r2", " /cloudflare", " /devices"):
+			strings.HasPrefix(w.pattern, "DELETE /transfers") || strings.HasSuffix(w.pattern, " /wipe") || hasAny(w.pattern, " /connection", " /update", " /limits", " /r2", " /cloudflare", " /devices"):
 			continue // about himself, or tested elsewhere
 		case p.want == 200 || w.pattern == "GET /users" || w.pattern == "GET /storage" || w.pattern == "GET /transfers":
 			want = 200

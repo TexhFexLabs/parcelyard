@@ -35,6 +35,13 @@ const (
 	Off      = "off"      // nobody
 )
 
+// What happens when there is a newer version.
+const (
+	UpdatesAsk  = "ask"  // look once an hour and tell the owner
+	UpdatesAuto = "auto" // install it as well
+	UpdatesOff  = "off"  // do not even look
+)
+
 type Settings struct {
 	Done       bool       `json:"done"` // the assistant is through
 	Way        string     `json:"way"`
@@ -46,6 +53,7 @@ type Settings struct {
 	NoRequests bool       `json:"noRequests"` // nobody may send files in
 	ReserveGB  float64    `json:"reserveGB"`  // 0: the default
 	UploadDays float64    `json:"uploadDays"`
+	Updates    string     `json:"updates,omitempty"` // empty: ask
 	R2         *R2        `json:"r2,omitempty"`
 	Proxy      ProxyData  `json:"proxy"`
 	Cloudflare *CloudData `json:"cloudflare,omitempty"`
@@ -201,7 +209,7 @@ func (s Settings) check() error {
 	switch {
 	case !one(s.Way, Home, Proxy, Cloudflare, Tailscale), !one(s.Guard, Devices, Inside, Nothing), !one(s.Sharing, Link, Password, Private, Off):
 		return ErrMix
-	case s.ReserveGB < 0 || s.UploadDays < 0:
+	case s.ReserveGB < 0 || s.UploadDays < 0, !one(s.Updates, "", UpdatesAsk, UpdatesAuto, UpdatesOff):
 		return ErrMix
 	case s.Way == Home:
 		if s.HomeClosed {

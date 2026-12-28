@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
 )
 
 func twoDisks(t *testing.T) (*rig, string) {

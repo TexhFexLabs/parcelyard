@@ -20,7 +20,7 @@ import (
 
 	"software.sslmate.com/src/go-pkcs12"
 
-	"github.com/parcelyard/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
 )
 
 // Days is how long a certificate is valid. What ends the access of a device is the list of devices, not this.

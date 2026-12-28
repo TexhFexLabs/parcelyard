@@ -20,9 +20,9 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/parcelyard/parcelyard/internal/auth"
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/auth"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 func TestUploadResumesAfterBreak(t *testing.T) {

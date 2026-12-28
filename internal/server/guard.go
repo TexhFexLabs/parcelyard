@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/auth"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/auth"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // Whoever is not signed in gets little: small bodies, little time to send them, and a place in one of these rooms. The

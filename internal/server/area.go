@@ -7,8 +7,8 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/parcelyard/parcelyard/internal/r2"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/r2"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // Every account has an area of its own: a folder with everything below it, and shares, tags, keys and trash that are

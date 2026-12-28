@@ -8,7 +8,7 @@
 @if (account(); as a) {
   <section class="box">
     <header>
-      <div><h2>{{ t.settings.access }}</h2><p class="soft">{{ passkeysWork ? t.settings.passkeysText : t.settings.passkeysUnsupported }}</p></div>
+      <div><h2>{{ t.settings.access }}<py-info tip="passkeys" /></h2><p class="soft">{{ passkeysWork ? t.settings.passkeysText : t.settings.passkeysUnsupported }}</p></div>
       <button type="button" class="btn btn-outline" [disabled]="!passkeysWork" (click)="open('passkey')">{{ t.settings.addPasskey }}</button>
     </header>
     @if (a.passkeys.length) {
@@ -21,7 +21,7 @@
     <ul>
       @if (a.password) {<li><div><b>{{ t.settings.password }}</b></div><button type="button" class="btn btn-ghost btn-sm" (click)="open('password')">{{ t.settings.changePassword }}</button></li>}
       <li>
-        <div><b>{{ t.settings.sessions }}</b><small>{{ t.settings.sessionsText(a.sessions) }}</small></div>
+        <div><b>{{ t.settings.sessions }}<py-info tip="sessions" /></b><small>{{ t.settings.sessionsText(a.sessions) }}</small></div>
         @if (a.sessions > 1) {
           <button type="button" class="btn btn-ghost btn-sm" (click)="signOutOthers()">{{ t.settings.signOutOthers }}</button>
         }
@@ -32,7 +32,7 @@
   @if (session.mayChange() || a.keys.length) {
   <section class="box">
     <header>
-      <div><h2>{{ t.settings.keys }}</h2><p class="soft">{{ t.settings.keysText }}</p></div>
+      <div><h2>{{ t.settings.keys }}<py-info tip="keys" /></h2><p class="soft">{{ t.settings.keysText }}</p></div>
       @if (session.mayChange()) {
         <button type="button" class="btn btn-outline" (click)="open('key')">{{ t.settings.addKey }}</button>
       }
@@ -59,13 +59,13 @@
   <section class="box">
     <header><div><h2>{{ t.settings.storage }}</h2><p class="soft">{{ t.settings.diskText(s.files, i18n.size(s.used), i18n.size(s.free)) }}</p></div><a class="btn btn-outline" routerLink="/admin/storage">{{ t.space.open }}</a></header>
     <div class="r2">
-      <h3>{{ t.storage.fallback }}</h3>
+      <h3>{{ t.storage.fallback }}<py-info tip="storage" /></h3>
       <p class="soft">{{ t.storage.fallbackText }}</p>
       <py-storage-choice class="keep" [value]="s.storage" [problem]="s.storage === 'r2' && !s.r2.enabled ? t.storage.states.server + ': ' + t.storage.reasons['off'] : ''" (chosen)="setDefault($event)" />
       <p class="hint">{{ t.storage.original }}</p>
     </div>
     <div class="r2">
-      <h3>{{ t.settings.r2 }}</h3>
+      <h3>{{ t.settings.r2 }}<py-info tip="r2" /></h3>
       @if (s.r2.enabled) {
         <p class="soft">{{ t.settings.r2Text(i18n.size(s.r2.minBytes)) }}</p>
         <p class="cost">{{ t.settings.r2Cost(i18n.dollars(s.r2.cost), i18n.dollars(s.r2.maxCost)) }}</p>
@@ -87,6 +87,7 @@
   }
   @if (session.admin()) {
     <py-connection-box />
+    <py-update-box />
     <py-wipe />
   }
 }
@@ -106,7 +107,7 @@
           <label class="field"><span class="label">{{ which === 'key' ? t.settings.keyName : t.settings.passkeyName }}</span><input class="input" name="name" autocomplete="off" autofocus required maxlength="80" [(ngModel)]="name" /></label>
           @if (which === 'key') {
             <fieldset class="field">
-              <legend class="label">{{ t.settings.scope }}</legend>
+              <legend class="label">{{ t.settings.scope }}<py-info tip="scope" /></legend>
               <label class="radio"><input type="radio" name="scope" value="upload" [(ngModel)]="scope" />{{ t.settings.scopes.upload }}</label>
               <label class="radio"><input type="radio" name="scope" value="full" [(ngModel)]="scope" />{{ t.settings.scopes.full }}</label>
             </fieldset>

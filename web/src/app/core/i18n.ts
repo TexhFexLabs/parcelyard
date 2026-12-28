@@ -70,6 +70,10 @@ export class I18n {
     return d.toLocaleDateString(this.lang() === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
+  /** Day and time. */
+  moment(seconds: number): string {
+    return new Date(seconds * 1000).toLocaleString(this.lang() === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
   duration(seconds: number): string {
     const [value, unit] = seconds < 60 ? [seconds, 'second'] : seconds < 5400 ? [seconds / 60, 'minute'] : [seconds / 3600, 'hour'];
     return new Intl.NumberFormat(this.lang(), { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: 0 }).format(Math.max(1, Math.round(value)));

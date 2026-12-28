@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
 )
 
 type Config struct {
@@ -32,6 +32,7 @@ type Config struct {
 	ProxySecret    string
 	Made           int // things at Cloudflare that exist because of us
 	TunnelToken    string
+	Updates        string        // ask, auto or off, as long as nothing else is chosen
 	Fixed          []string      // settings that come from the environment, so the web interface cannot change them
 	ReserveBytes   int64         // disk space that always stays free
 	ChunkSize      int64         // size of one upload part
@@ -200,6 +201,14 @@ func load(env func(string) string) (*Config, error) {
 	for name, key := range map[string]string{"reserve": "PARCELYARD_RESERVE_GB", "uploadDays": "PARCELYARD_UPLOAD_DAYS", "r2": "PARCELYARD_R2_BUCKET"} {
 		if str(key, "") != "" {
 			c.Fixed = append(c.Fixed, name)
+		}
+	}
+	c.Updates = settings.UpdatesAsk
+	if v := str("PARCELYARD_UPDATES", ""); v != "" {
+		c.Updates = v
+		c.Fixed = append(c.Fixed, "updates")
+		if v != settings.UpdatesAsk && v != settings.UpdatesAuto && v != settings.UpdatesOff {
+			errs = append(errs, errors.New("PARCELYARD_UPDATES: ask, auto or off"))
 		}
 	}
 	slices.Sort(c.Fixed)

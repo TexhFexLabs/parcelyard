@@ -10,15 +10,16 @@ import { Confirm } from '../ui/confirm';
 import { Icon } from '../ui/icon';
 import { Loading } from '../ui/loading';
 import { Windowed } from '../ui/window';
+import { Info } from '../ui/info';
 
 /** What was deleted, until it is gone for good. */
 @Component({
   selector: 'py-trash',
-  imports: [Icon, Loading],
+  imports: [Icon, Info, Loading],
   template: `
     @let t = i18n.t();
     <div class="page-head">
-      <h1>{{ t.trash.title }}</h1>
+      <h1>{{ t.trash.title }}<py-info tip="trash" /></h1>
       @if (files()?.length) {
         <div class="page-actions"><button type="button" class="btn btn-danger" (click)="clear()">{{ t.trash.clear }}</button></div>
       }

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 type invitation struct {

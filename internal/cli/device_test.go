@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/parcelyard/parcelyard/internal/devicecert"
+	"github.com/TexhFexLabs/parcelyard/internal/devicecert"
 )
 
 func TestDevice(t *testing.T) {

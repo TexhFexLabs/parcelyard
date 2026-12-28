@@ -14,8 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // Bytes lie on one of several disks. The database knows which, an unknown file is on the main disk. The main disk also

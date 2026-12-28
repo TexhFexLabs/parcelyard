@@ -10,7 +10,7 @@
       </nav>
       <h1>{{ h.name }}</h1>
     } @else {
-      <h1>{{ t.files.title }}</h1>
+      <h1>{{ t.files.title }}<py-info tip="files" /></h1>
     }
   </div>
   @if (session.mayChange()) {
@@ -19,6 +19,7 @@
         @if (here(); as h) {
           <button type="button" role="menuitem" (click)="sharingFolder.set({ kind: 'request', id: h.id, name: h.name })">{{ t.kinds.names.request }}<py-icon name="download" /></button>
           <button type="button" role="menuitem" (click)="sharingFolder.set({ kind: 'folder', id: h.id, name: h.name })">{{ t.kinds.shareFolder }}<py-icon name="link" /></button>
+          @if (given.others()) {<button type="button" role="menuitem" (click)="giving.set({ kind: 'folder', id: h.id, name: h.name })">{{ t.given.give }}<py-icon name="people" /></button>}
         }
         <button type="button" role="menuitem" (click)="startNaming('new')">{{ t.files.newFolder }}<py-icon name="folder" /></button>
         <button type="button" role="menuitem" (click)="choose()">{{ t.files.upload }}<py-icon name="upload" /></button>
@@ -27,6 +28,7 @@
     <div class="page-actions">
       @if (here(); as h) {
         <button type="button" class="btn btn-ghost" (click)="sharingFolder.set({ kind: 'folder', id: h.id, name: h.name })">{{ t.kinds.shareFolder }}</button>
+        @if (given.others()) {<button type="button" class="btn btn-ghost" (click)="giving.set({ kind: 'folder', id: h.id, name: h.name })">{{ t.given.give }}</button>}
       }
       <button type="button" class="btn btn-ghost" (click)="startNaming('new')">{{ t.files.newFolder }}</button>
       <button type="button" class="btn btn-primary" (click)="choose()"><py-icon name="upload" />{{ t.files.upload }}</button>

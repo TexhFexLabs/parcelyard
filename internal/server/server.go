@@ -17,11 +17,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/auth"
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/r2"
-	"github.com/parcelyard/parcelyard/internal/settings"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/auth"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/r2"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 type Server struct {
@@ -64,6 +64,7 @@ type Server struct {
 	connected     Ways
 	job           cloudJob
 	run           string
+	updates       updates
 	stopMirror    func() // ends copying to R2 until the next start
 	r2Transport   http.RoundTripper
 	cloudBase     string // for tests, like the next one
@@ -79,7 +80,9 @@ type Options struct {
 	// Stop is called when the server has to stop: to start again with other settings, or because everything is to be
 	// deleted, see package wipe.
 	Stop func()
-	Ways Ways // how it is going with the ways to the outside
+	// Version is the one that is running, dev if somebody has built it themselves.
+	Version string
+	Ways    Ways // how it is going with the ways to the outside
 }
 
 func New(ctx context.Context, o Options) (*Server, error) {
@@ -101,6 +104,7 @@ func New(ctx context.Context, o Options) (*Server, error) {
 		bringIP:   auth.NewLimiter(200, time.Minute, 3*time.Second), // new uploads for requests per address
 		rooms:     newRooms(), settings: o.Settings, run: store.NewID(), stop: o.Stop, connected: o.Ways, r2Transport: o.R2Transport,
 	}
+	s.updates.own = o.Version
 	if s.cfg.MainName == "" {
 		s.cfg.MainName = "server"
 	}
@@ -154,6 +158,8 @@ func (s *Server) Start(ctx context.Context) {
 	s.work.Go(func() { s.moveFiles(ctx) })
 	s.work.Go(func() { s.watchSpace(ctx) })
 	s.work.Go(func() { s.watchWipe(ctx) })
+	s.updates.ctx = ctx
+	s.work.Go(func() { s.watchUpdates(ctx) })
 	s.work.Go(func() {
 		for {
 			s.tidy(ctx)
@@ -319,6 +325,10 @@ func (s *Server) routes() {
 	s.admin("PUT /limits", signedIn, s.putLimits)
 	s.admin("PUT /r2", signedIn, s.putR2)
 	s.admin("DELETE /r2", signedIn, s.deleteR2)
+	s.admin("GET /update", signedIn, s.getUpdate)
+	s.admin("PUT /update", signedIn, s.putUpdate)
+	s.admin("POST /update/check", signedIn, s.postUpdateCheck)
+	s.admin("POST /update/install", signedIn, s.postUpdateInstall)
 	s.admin("GET /cloudflare", signedIn, s.getCloud)
 	s.admin("POST /cloudflare/zones", signedIn, s.cloudZones)
 	s.admin("POST /cloudflare/look", signedIn, s.cloudLook)

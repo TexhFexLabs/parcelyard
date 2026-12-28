@@ -119,6 +119,13 @@ func Try(dir, version string) {
 	os.WriteFile(at(dir, version, trial), []byte(strconv.Itoa(n+1)), 0o600)
 }
 
+// Untry takes a start back that was ended on purpose before the version could prove itself.
+func Untry(dir, version string) {
+	if has(dir, version, program) && !has(dir, version, proven) {
+		os.Remove(at(dir, version, trial))
+	}
+}
+
 // Prove is called when a version has run for a while. Everything older can go now, except for the one before.
 func Prove(dir, own string) error {
 	if !has(dir, own, program) {

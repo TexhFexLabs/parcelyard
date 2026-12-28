@@ -87,6 +87,7 @@ import { TagsDialog } from './tags-dialog';
     nav a:hover { background: var(--hover); color: var(--fg); }
     nav a.is-on { background: var(--fill); color: var(--fg); }
     nav a.is-on py-icon { color: var(--accent-ink); }
+    .new { display: grid; place-items: center; min-width: 20px; height: 18px; margin-left: auto; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; }
     nav a.is-target { background: var(--accent-glow); box-shadow: inset 0 0 0 1px var(--accent); color: var(--fg); }
     .middle { flex: 1; min-height: 0; margin: 18px -12px 0; padding: 0 12px 16px; overflow-y: auto; scrollbar-width: thin; }
     h2 { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 0 2px 0 10px; font: 600 11px/1 var(--font-mono); letter-spacing: 0; color: var(--fg-3); }

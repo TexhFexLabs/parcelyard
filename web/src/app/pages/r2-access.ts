@@ -6,11 +6,12 @@ import { I18n } from '../core/i18n';
 import { Toasts } from '../core/toasts';
 import { Confirm } from '../ui/confirm';
 import { Dialog } from '../ui/dialog';
+import { Info } from '../ui/info';
 
 /** Buttons in the settings that turn Cloudflare R2 on and off. */
 @Component({
   selector: 'py-r2-access',
-  imports: [Dialog, FormsModule],
+  imports: [Dialog, FormsModule, Info],
   template: `
     @let t = i18n.t();
     @if (connections.now(); as c) {
@@ -30,13 +31,13 @@ import { Dialog } from '../ui/dialog';
         <form id="r2-form" (ngSubmit)="submit(box)">
           <p class="soft">{{ t.connect.r2Text }}</p>
           <p><a class="btn btn-outline btn-sm" href="https://dash.cloudflare.com/?to=/:account/r2/overview" target="_blank" rel="noopener">{{ t.connect.r2Open }}</a></p>
-          <label class="field"><span class="label">{{ t.connect.endpoint }}</span><input class="input mono" name="endpoint" autocomplete="off" spellcheck="false" required placeholder="https://….r2.cloudflarestorage.com" [(ngModel)]="endpoint" /></label>
+          <label class="field"><span class="label">{{ t.connect.endpoint }}<py-info tip="endpoint" /></span><input class="input mono" name="endpoint" autocomplete="off" spellcheck="false" required placeholder="https://….r2.cloudflarestorage.com" [(ngModel)]="endpoint" /></label>
           <label class="field"><span class="label">{{ t.connect.bucket }}</span><input class="input mono" name="bucket" autocomplete="off" autocapitalize="none" spellcheck="false" required [(ngModel)]="bucket" /></label>
           <label class="field"><span class="label">{{ t.connect.keyId }}</span><input class="input mono" name="r2-key" autocomplete="off" autocapitalize="none" spellcheck="false" required [(ngModel)]="keyId" /></label>
           <label class="field"><span class="label">{{ t.connect.secret }}</span><input class="input mono" type="password" name="r2-secret" autocomplete="off" [required]="!kept()" [(ngModel)]="secret" />@if (kept()) {<span class="hint">{{ t.connect.secretKeep }}</span>}</label>
           <div class="two">
-            <label class="field"><span class="label">{{ t.connect.maxGB }}</span><input class="input" type="number" name="max" min="0.1" step="any" required [(ngModel)]="maxGB" /></label>
-            <label class="field"><span class="label">{{ t.connect.minMB }}</span><input class="input" type="number" name="min" min="1" step="any" required [(ngModel)]="minMB" /></label>
+            <label class="field"><span class="label">{{ t.connect.maxGB }}<py-info tip="maxGB" /></span><input class="input" type="number" name="max" min="0.1" step="any" required [(ngModel)]="maxGB" /></label>
+            <label class="field"><span class="label">{{ t.connect.minMB }}<py-info tip="minMB" /></span><input class="input" type="number" name="min" min="1" step="any" required [(ngModel)]="minMB" /></label>
           </div>
           <div role="alert">@if (error()) {<p class="note" data-tone="error">{{ error() }}</p>}</div>
         </form>

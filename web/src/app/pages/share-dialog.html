@@ -29,7 +29,7 @@
           <label class="field"><span class="label">{{ t.share.name }}</span><input class="input" name="name" autocomplete="off" required maxlength="200" [(ngModel)]="name" /></label>
         }
         @if (kind() === 'files') {
-          <label class="field version"><span class="label">{{ t.share.versionLabel }}</span><input class="input mono" name="label" autocomplete="off" placeholder="1.0" maxlength="60" [(ngModel)]="label" /></label>
+          <label class="field version"><span class="label">{{ t.share.versionLabel }}<py-info tip="version" /></span><input class="input mono" name="label" autocomplete="off" placeholder="1.0" maxlength="60" [(ngModel)]="label" /></label>
         }
       </div>
 
@@ -91,7 +91,7 @@
         </fieldset>
         @if (kind() !== 'request' && session.admin()) {
           <fieldset class="rules">
-            <legend class="label">{{ t.storage.title }}</legend>
+            <legend class="label">{{ t.storage.title }}<py-info tip="storage" /></legend>
             <py-storage-choice class="keep" [compact]="true" [direct]="true" [value]="storage()" [sizes]="sizes()" [inherits]="store.fallback()" [problem]="problem()" (chosen)="storage.set($event)" />
           </fieldset>
         }

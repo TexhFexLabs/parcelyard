@@ -20,8 +20,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // Whole trees leave Parcelyard and come in here, on the server itself: parcelyard export and parcelyard import. Both work while the

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/r2"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/r2"
 )
 
 type placed struct {

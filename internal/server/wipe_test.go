@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/store"
-	"github.com/parcelyard/parcelyard/internal/wipe"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/wipe"
 )
 
 // remains lists every file below the folders.

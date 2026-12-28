@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/parcelyard/parcelyard/internal/cloudflare/fake"
-	"github.com/parcelyard/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/cloudflare/fake"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
 )
 
 func setup(t *testing.T) (*fake.Account, *Client, Plan, *settings.CloudData, *[]settings.Issued, Journal) {

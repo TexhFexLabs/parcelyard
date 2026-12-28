@@ -1,6 +1,9 @@
 /** What the server says, in German. The server itself only speaks English. Every message of internal/server has to be
  *  here, messages_test.go checks that. Those that end with a colon or a quotation mark go on with a detail. */
 export const SERVER_MESSAGES_DE: Record<string, string> = {
+  'There is no newer version right now, or it is already being fetched.': 'Es gibt gerade keine neuere Version, oder sie wird schon geladen.',
+  'This version needs a new image. Fetch it on the server: docker compose pull && docker compose up -d': 'Diese Version braucht ein neues Image. Hol es auf dem Server: docker compose pull && docker compose up -d',
+  'Updates: ask, auto or off.': 'Updates: ask, auto oder off.',
   'One of these accounts does not exist any more.': 'Eines dieser Konten gibt es nicht mehr.',
   'The administration cannot be reached this way.': 'Die Verwaltung ist auf diesem Weg nicht erreichbar.',
   'This request did not come the way it should. If you run a proxy, use the template from the settings.': 'Diese Anfrage kam nicht auf dem vorgesehenen Weg an. Bei einem eigenen Proxy hilft die Vorlage aus den Einstellungen.',

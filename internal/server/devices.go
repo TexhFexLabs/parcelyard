@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/auth"
-	"github.com/parcelyard/parcelyard/internal/devicecert"
-	"github.com/parcelyard/parcelyard/internal/settings"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/auth"
+	"github.com/TexhFexLabs/parcelyard/internal/devicecert"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // Devices get a client certificate through a link and a password. The link is shown as a QR code, the password beside it.

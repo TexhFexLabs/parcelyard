@@ -10,11 +10,12 @@ import { SpaceChart } from '../ui/space-chart';
 import { SpaceForecast } from './space-forecast';
 import { SpaceSpeed } from './space-speed';
 import { SpaceTransfers } from './space-transfers';
+import { Info } from '../ui/info';
 
 /** Where everything lies, how fast it is, what is on its way and how the disks are doing. */
 @Component({
   selector: 'py-space',
-  imports: [RouterLink, SpaceChart, SpaceForecast, SpaceSpeed, SpaceTransfers],
+  imports: [Info, RouterLink, SpaceChart, SpaceForecast, SpaceSpeed, SpaceTransfers],
   templateUrl: './space.html',
   styleUrl: './space.scss',
 })

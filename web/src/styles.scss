@@ -262,6 +262,9 @@ input[type='radio'] {
 .field + .field { margin-top: 18px; }
 .label { font-size: 13px; font-weight: 550; }
 .label small { font-size: 12px; font-weight: 400; color: var(--fg-3); margin-left: 6px; }
+/* The small sign that explains the word before it, see ui/info.ts. */
+py-info { margin-left: 5px; }
+h1 > py-info { margin-left: 10px; vertical-align: 0.22em; }
 .hint { font-size: 12.5px; line-height: 1.5; color: var(--fg-3); }
 .input {
   width: 100%;

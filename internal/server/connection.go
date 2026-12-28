@@ -14,13 +14,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/cloudflare"
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/devicecert"
-	"github.com/parcelyard/parcelyard/internal/r2"
-	"github.com/parcelyard/parcelyard/internal/settings"
-	"github.com/parcelyard/parcelyard/internal/store"
-	"github.com/parcelyard/parcelyard/internal/ways"
+	"github.com/TexhFexLabs/parcelyard/internal/cloudflare"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/devicecert"
+	"github.com/TexhFexLabs/parcelyard/internal/r2"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/ways"
 )
 
 // Ways tells how the connection to the outside is doing, and ends it on request.

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // slowPart sends the first bytes of a part and holds the rest back until rest is closed. It returns once the server

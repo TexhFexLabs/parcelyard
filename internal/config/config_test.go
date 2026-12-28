@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
 )
 
 func TestLoad(t *testing.T) {

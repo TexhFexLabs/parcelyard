@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/devicecert"
-	"github.com/parcelyard/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/devicecert"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
 )
 
 // Stock is how many certificates are made ahead. Afterwards there is no token any more to ask for another one.

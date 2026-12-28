@@ -5,6 +5,7 @@ import { dayOf, endOfDay, inDays, today } from '../core/dates';
 import { I18n } from '../core/i18n';
 import { MIN_SHARE_PASSWORD, makePassword } from '../core/password';
 import { Copy } from './copy';
+import { Info } from './info';
 
 /** The rules of a link while someone edits them. null means the rule is off. */
 export class RuleForm {
@@ -39,19 +40,19 @@ export class RuleForm {
 /** Password, date and number, each with a switch. */
 @Component({
   selector: 'py-link-rules',
-  imports: [Copy, FormsModule],
+  imports: [Copy, FormsModule, Info],
   template: `
     @let t = i18n.t();
     @let f = form();
     <div class="rule">
-      <label><span>{{ t.share.password }}</span><input type="checkbox" role="switch" class="switch" [checked]="f.password() !== null" (change)="f.password.set(f.password() === null ? (f.keepPassword() ? '' : makePassword()) : null)" /></label>
+      <label><span>{{ t.share.password }}<py-info tip="linkPassword" /></span><input type="checkbox" role="switch" class="switch" [checked]="f.password() !== null" (change)="f.password.set(f.password() === null ? (f.keepPassword() ? '' : makePassword()) : null)" /></label>
       @if (f.password() !== null) {
         <div class="with-button"><input class="input mono" type="text" name="password" autocomplete="off" spellcheck="false" [attr.aria-label]="f.keepPassword() ? t.share.passwordNew : t.share.password" [placeholder]="f.keepPassword() ? t.share.passwordNew : ''" [ngModel]="f.password()" (ngModelChange)="f.password.set($event)" />@if (f.password(); as word) {<py-copy class="copy" [text]="word" />}<button type="button" class="btn btn-outline" (click)="f.password.set(makePassword())">{{ t.share.passwordMake }}</button></div>
         <p class="hint">{{ f.keepPassword() ? t.share.passwordSet : t.share.passwordHint }}</p>
       }
     </div>
     <div class="rule">
-      <label><span>{{ t.share.expires }}</span><input type="checkbox" role="switch" class="switch" [checked]="f.expires() !== null" (change)="f.expires.set(f.expires() === null ? inDays(14) : null)" /></label>
+      <label><span>{{ t.share.expires }}<py-info tip="linkExpires" /></span><input type="checkbox" role="switch" class="switch" [checked]="f.expires() !== null" (change)="f.expires.set(f.expires() === null ? inDays(14) : null)" /></label>
       @if (f.expires() !== null) {
         <input class="input short" type="date" name="expires" [min]="today" [attr.aria-label]="t.share.expires" [ngModel]="f.expires()" (ngModelChange)="f.expires.set($event)" />
         <p class="hint">{{ t.share.expiresHint }}</p>
@@ -59,7 +60,7 @@ export class RuleForm {
     </div>
     @if (!request()) {
       <div class="rule">
-        <label><span>{{ t.share.limit }}</span><input type="checkbox" role="switch" class="switch" [checked]="f.limit() !== null" (change)="f.limit.set(f.limit() === null ? 10 : null)" /></label>
+        <label><span>{{ t.share.limit }}<py-info tip="linkLimit" /></span><input type="checkbox" role="switch" class="switch" [checked]="f.limit() !== null" (change)="f.limit.set(f.limit() === null ? 10 : null)" /></label>
         @if (f.limit() !== null) {
           <input class="input short" type="number" name="limit" min="1" step="1" inputmode="numeric" [attr.aria-label]="t.share.limit" [ngModel]="f.limit()" (ngModelChange)="f.limit.set($event ?? 0)" />
           <p class="hint">{{ t.share.limitHint }}</p>

@@ -85,6 +85,22 @@ func Open(path string) (*Store, error) {
 	return s, nil
 }
 
+// AfterNewer makes a database usable again that a newer version has already changed before it turned out not to work. All
+// migrations only add, so the tables we know are as we left them. See TestWayBack.
+func AfterNewer(path string) error {
+	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=busy_timeout(10000)")
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	var version int
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version <= len(migrations) {
+		return err
+	}
+	_, err = db.Exec(fmt.Sprintf("PRAGMA user_version = %d", len(migrations)))
+	return err
+}
+
 func (s *Store) Close() error { return s.db.Close() }
 
 func (s *Store) migrate() error {

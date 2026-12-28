@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/auth"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/auth"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // A request lets strangers put files into one folder. They see the limits and what they sent themselves, nothing else:

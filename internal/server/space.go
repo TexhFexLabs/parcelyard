@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/r2"
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/r2"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // The page about storage: what lies where, how it grew, how fast it is and how the disks are doing.

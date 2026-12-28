@@ -5,11 +5,12 @@ import { Connections, Outside, ProxyKind } from '../core/connection';
 import { I18n } from '../core/i18n';
 import { Choices, Option } from './choices';
 import { Copy } from './copy';
+import { Info } from './info';
 
 /** What is still to be done so the server can be reached from outside, and whether it can. */
 @Component({
   selector: 'py-way-state',
-  imports: [Choices, Copy, FormsModule],
+  imports: [Choices, Copy, FormsModule, Info],
   template: `
     @let t = i18n.t().connect;
     @if (connections.now(); as c) {
@@ -46,7 +47,7 @@ import { Copy } from './copy';
           <summary>{{ t.template }}</summary>
           <p class="soft">{{ t.templateText }}</p>
           <py-choices [grid]="true" [label]="i18n.t().welcome.proxyKind" [options]="kinds" [(value)]="kind" />
-          <label class="field"><span class="label">{{ t.target }}</span><input class="input mono" name="target" autocomplete="off" spellcheck="false" [ngModel]="target()" (change)="target.set($any($event.target).value.trim())" /><span class="hint">{{ t.targetText }}</span></label>
+          <label class="field"><span class="label">{{ t.target }}<py-info tip="target" /></span><input class="input mono" name="target" autocomplete="off" spellcheck="false" [ngModel]="target()" (change)="target.set($any($event.target).value.trim())" /><span class="hint">{{ t.targetText }}</span></label>
           <div class="template"><pre tabindex="0">{{ template() }}</pre><py-copy [label]="t.copyTemplate" [text]="template()" /></div>
         </details>
       }

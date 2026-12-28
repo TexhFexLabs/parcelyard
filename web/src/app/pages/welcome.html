@@ -61,9 +61,9 @@
                 <summary>{{ t.tokenRights }}</summary>
                 <ul class="mono rights">@for (r of rights(); track r) {<li>{{ r }}</li>}</ul>
               </details>
-              <label class="field"><span class="label">{{ t.token }}</span><input class="input mono" type="password" name="cf-token" autocomplete="off" required [ngModel]="token()" (ngModelChange)="setToken($event)" /></label>
+              <label class="field"><span class="label">{{ t.token }}<py-info tip="token" /></span><input class="input mono" type="password" name="cf-token" autocomplete="off" required [ngModel]="token()" (ngModelChange)="setToken($event)" /></label>
               @if (zones().length > 1) {
-                <label class="field"><span class="label">{{ t.zone }}</span><select class="input" name="zone" [ngModel]="zone()" (ngModelChange)="chooseZone($event)"><option value="" disabled>{{ t.zoneChoose }}</option>@for (z of zones(); track z) {<option [value]="z">{{ z }}</option>}</select></label>
+                <label class="field"><span class="label">{{ t.zone }}</span><select class="input" name="zone" [disabled]="busy()" [ngModel]="zone()" (ngModelChange)="chooseZone($event)"><option value="" disabled>{{ t.zoneChoose }}</option>@for (z of zones(); track z) {<option [value]="z">{{ z }}</option>}</select></label>
               }
             }
             @if (way() === 'proxy' || zone()) {
@@ -88,7 +88,7 @@
             }
           </ul>
           @if (look()?.http3 && guard() === 'devices' && way() === 'cloudflare') {
-            <label class="extra"><span><b>{{ t.http3 }}</b><small>{{ t.http3Text(look()!.others) }}</small></span><input class="switch" type="checkbox" role="switch" name="http3" [(ngModel)]="http3Off" /></label>
+            <label class="extra"><span><b>{{ t.http3 }}<py-info tip="http3" /></b><small>{{ t.http3Text(look()!.others) }}</small></span><input class="switch" type="checkbox" role="switch" name="http3" [(ngModel)]="http3Off" /></label>
           }
           <div class="lists">
             <section><h2>{{ t.todo }}</h2><ol>@for (x of todo(); track x) {<li>{{ x }}</li>}</ol></section>

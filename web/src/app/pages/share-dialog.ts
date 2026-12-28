@@ -13,11 +13,12 @@ import { LinkRules, RuleForm } from '../ui/link-rules';
 import { Picker } from '../ui/picker';
 import { QrDialog } from '../ui/qr-dialog';
 import { StorageChoice } from '../ui/storage-choice';
+import { Info } from '../ui/info';
 
 /** Creates a share of any kind, or with [share] a new version of one. */
 @Component({
   selector: 'py-share-dialog',
-  imports: [Copy, Dialog, FormsModule, Icon, LinkRules, Picker, QrDialog, RouterLink, StorageChoice],
+  imports: [Copy, Dialog, FormsModule, Icon, Info, LinkRules, Picker, QrDialog, RouterLink, StorageChoice],
   templateUrl: './share-dialog.html',
   styleUrl: './share-dialog.scss',
 })

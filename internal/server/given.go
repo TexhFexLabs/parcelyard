@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // Accounts can let each other look at files and folders, without a link and without the public. Whoever gets something may

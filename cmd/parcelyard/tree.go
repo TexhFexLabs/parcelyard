@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/parcelyard/parcelyard/internal/cli"
-	"github.com/parcelyard/parcelyard/internal/server"
+	"github.com/TexhFexLabs/parcelyard/internal/cli"
+	"github.com/TexhFexLabs/parcelyard/internal/server"
 )
 
 const exportHelp = `parcelyard export <target> [--verify]

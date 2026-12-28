@@ -6,14 +6,15 @@ import { Toasts } from '../core/toasts';
 import { Chart } from '../ui/chart';
 import { Loading } from '../ui/loading';
 import { SumList, countryName, namedSums } from '../ui/sum-list';
+import { Info } from '../ui/info';
 
 @Component({
   selector: 'py-stats',
-  imports: [Chart, Loading, RouterLink, SumList],
+  imports: [Chart, Info, Loading, RouterLink, SumList],
   template: `
     @let t = i18n.t();
     <div class="page-head">
-      <h1>{{ t.stats.title }}</h1>
+      <h1>{{ t.stats.title }}<py-info tip="stats" /></h1>
       <div class="range" role="group" [attr.aria-label]="t.stats.range">
         @for (n of [7, 30, 90]; track n) {
           <button type="button" [class.is-on]="days() === n" [attr.aria-pressed]="days() === n" (click)="days.set(n)">{{ t.stats.days(n) }}</button>

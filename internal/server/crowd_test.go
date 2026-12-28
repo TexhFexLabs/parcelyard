@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
 )
 
 // These tests repeat the attacks of the second security review: a crowd of strangers against real visitors.

@@ -20,14 +20,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/parcelyard/parcelyard/internal/cli"
-	"github.com/parcelyard/parcelyard/internal/config"
-	"github.com/parcelyard/parcelyard/internal/server"
-	"github.com/parcelyard/parcelyard/internal/settings"
-	"github.com/parcelyard/parcelyard/internal/store"
-	"github.com/parcelyard/parcelyard/internal/tui"
-	"github.com/parcelyard/parcelyard/internal/ways"
-	"github.com/parcelyard/parcelyard/internal/wipe"
+	"github.com/TexhFexLabs/parcelyard/internal/cli"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/server"
+	"github.com/TexhFexLabs/parcelyard/internal/settings"
+	"github.com/TexhFexLabs/parcelyard/internal/store"
+	"github.com/TexhFexLabs/parcelyard/internal/tui"
+	"github.com/TexhFexLabs/parcelyard/internal/update"
+	"github.com/TexhFexLabs/parcelyard/internal/ways"
+	"github.com/TexhFexLabs/parcelyard/internal/wipe"
 )
 
 // version is filled in when a release is built, see deploy/release.sh.
@@ -62,6 +63,7 @@ On the server:
 `
 
 func main() {
+	handOver()
 	umask() // database, files and backups are for this user only
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -120,6 +122,9 @@ func main() {
 		err = cli.Shares(ctx, os.Stdout)
 	case "version", "--version":
 		fmt.Println("parcelyard " + version)
+		if image := os.Getenv(update.ImageEnv); image != "" {
+			fmt.Println("image " + image)
+		}
 	case "", "help", "--help", "-h", "-help":
 		fmt.Print(help)
 	default:
@@ -135,13 +140,20 @@ func main() {
 }
 
 func database(cfg *config.Config) (*store.Store, error) {
-	return store.Open(filepath.Join(cfg.DataDir, wipe.Database))
+	path := filepath.Join(cfg.DataDir, wipe.Database)
+	if os.Getenv(update.BackEnv) != "" {
+		if err := store.AfterNewer(path); err != nil {
+			return nil, err
+		}
+	}
+	return store.Open(path)
 }
 
 // serve runs the server until ctx ends. It starts afresh inside when settings have changed or everything was deleted.
 func serve(ctx context.Context) error {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	for ctx.Err() == nil {
+		startOver() // with a newer version, if one has been fetched
 		cfg, file, err := config.Load()
 		if err != nil {
 			return err
@@ -249,7 +261,7 @@ func run(ctx context.Context, cfg *config.Config, file *settings.File, log *slog
 		way, keep = tailnet, tailnet.Run
 	}
 
-	srv, err := server.New(ctx, server.Options{Config: cfg, Settings: file, Store: st, Log: log, Stop: stop, Ways: way})
+	srv, err := server.New(ctx, server.Options{Config: cfg, Settings: file, Store: st, Log: log, Stop: stop, Ways: way, Version: version})
 	if err != nil {
 		return err
 	}
@@ -278,7 +290,8 @@ func run(ctx context.Context, cfg *config.Config, file *settings.File, log *slog
 	if keep != nil {
 		kept.Go(func() { keep(work) })
 	}
-	log.Info("Parcelyard is running", "listening", cfg.Addr, "way", cfg.Way, "data", cfg.DataDir, "r2", cfg.R2.Enabled())
+	kept.Go(func() { prove(work, cfg.DataDir, log) })
+	log.Info("Parcelyard is running", "version", version, "listening", cfg.Addr, "way", cfg.Way, "data", cfg.DataDir, "r2", cfg.R2.Enabled())
 	select {
 	case err := <-failed:
 		return err

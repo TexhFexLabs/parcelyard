@@ -15,6 +15,13 @@ export function recallNumber(key: string): number {
     return 0;
   }
 }
+export function recallText(key: string): string {
+  try {
+    return localStorage.getItem('parcelyard_' + key) ?? '';
+  } catch {
+    return '';
+  }
+}
 export function remember(key: string, value: string): void {
   try {
     localStorage.setItem('parcelyard_' + key, value);

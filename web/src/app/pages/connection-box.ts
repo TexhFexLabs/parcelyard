@@ -8,16 +8,17 @@ import { Toasts } from '../core/toasts';
 import { guarded } from '../core/wish';
 import { Dialog } from '../ui/dialog';
 import { WayState } from '../ui/way-state';
+import { Info } from '../ui/info';
 
 /** In the settings: how the server is reached, what exists at Cloudflare for it, and the limits. */
 @Component({
   selector: 'py-connection-box',
-  imports: [Dialog, FormsModule, RouterLink, WayState],
+  imports: [Dialog, FormsModule, Info, RouterLink, WayState],
   template: `
     @let t = i18n.t();
     @if (connections.now(); as c) {
       <section class="box">
-        <header><div><h2>{{ t.connect.title }}</h2><p class="soft">{{ t.welcome.ways[c.way][0] }}</p></div><a class="btn btn-outline" routerLink="/admin/welcome">{{ t.connect.change }}</a></header>
+        <header><div><h2>{{ t.connect.title }}<py-info tip="reach" /></h2><p class="soft">{{ t.welcome.ways[c.way][0] }}</p></div><a class="btn btn-outline" routerLink="/admin/welcome">{{ t.connect.change }}</a></header>
         <dl>
           @if (c.way !== 'home') {
             <div><dt>{{ t.connect.shares }}</dt><dd>@if (c.shareHost || c.state.host) {<span class="mono">{{ c.shareHost || c.state.host }}</span><br />}{{ t.welcome.sharings[c.sharing][0] }}</dd></div>
@@ -32,7 +33,7 @@ import { WayState } from '../ui/way-state';
         }
         @if (c.made.length) {
           <div class="part">
-            <b>{{ t.connect.left(c.zoneName) }}</b>
+            <b>{{ t.connect.left(c.zoneName) }}<py-info tip="made" /></b>
             <ul>@for (m of made(); track m.kind + m.note) {<li>{{ t.connect.kinds[m.kind] }}@if (m.count > 1) {, {{ m.count }}}@if (m.note) {: <span class="mono">{{ m.note }}</span>}</li>}</ul>
             <button type="button" class="btn btn-outline btn-sm" (click)="open('remove')">{{ t.connect.remove }}</button>
           </div>
@@ -41,8 +42,8 @@ import { WayState } from '../ui/way-state';
       <section class="box">
         <header><div><h2>{{ t.connect.limits }}</h2><p class="soft">{{ t.connect.limitsText }}</p></div></header>
         <form class="limits" (ngSubmit)="limits()">
-          <label class="field"><span class="label">{{ t.connect.reserve }}</span><input class="input" type="number" name="reserve" min="0.1" step="any" [disabled]="c.fixed.includes('reserve')" [ngModel]="reserve() ?? c.reserveGB" (ngModelChange)="reserve.set($event)" /></label>
-          <label class="field"><span class="label">{{ t.connect.uploadDays }}</span><input class="input" type="number" name="days" min="1" max="365" step="any" [disabled]="c.fixed.includes('uploadDays')" [ngModel]="days() ?? c.uploadDays" (ngModelChange)="days.set($event)" /></label>
+          <label class="field"><span class="label">{{ t.connect.reserve }}<py-info tip="reserve" /></span><input class="input" type="number" name="reserve" min="0.1" step="any" [disabled]="c.fixed.includes('reserve')" [ngModel]="reserve() ?? c.reserveGB" (ngModelChange)="reserve.set($event)" /></label>
+          <label class="field"><span class="label">{{ t.connect.uploadDays }}<py-info tip="uploadDays" /></span><input class="input" type="number" name="days" min="1" max="365" step="any" [disabled]="c.fixed.includes('uploadDays')" [ngModel]="days() ?? c.uploadDays" (ngModelChange)="days.set($event)" /></label>
           <button class="btn btn-outline" [disabled]="busy() || (reserve() === null && days() === null)">{{ t.save }}</button>
         </form>
         @if (c.fixed.includes('reserve') || c.fixed.includes('uploadDays')) {<p class="hint fixed">{{ t.connect.fixed }}</p>}

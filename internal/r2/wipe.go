@@ -12,7 +12,7 @@ import (
 
 	"github.com/minio/minio-go/v7"
 
-	"github.com/parcelyard/parcelyard/internal/config"
+	"github.com/TexhFexLabs/parcelyard/internal/config"
 )
 
 // ErrLeft means that R2 still has something of ours after everything should be gone.

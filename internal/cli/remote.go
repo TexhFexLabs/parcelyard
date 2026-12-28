@@ -17,7 +17,7 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/parcelyard/parcelyard/internal/auth"
+	"github.com/TexhFexLabs/parcelyard/internal/auth"
 )
 
 type remoteFolder struct {
