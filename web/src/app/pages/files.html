@@ -1,0 +1,324 @@
+@let t = i18n.t();
+<div class="page-head">
+  <div class="where">
+    @if (here(); as h) {
+      <nav class="trail" [attr.aria-label]="t.files.title">
+        <a class="plain" routerLink="/admin/files" [pyDropFolder]="null" [dropName]="t.files.title">{{ t.files.title }}</a>
+        @for (f of listing()!.path.slice(0, -1); track f.id) {
+          <py-icon name="right" [size]="12" /><a class="plain" [routerLink]="['/admin/files', f.id]" [pyDropFolder]="f.id" [dropName]="f.name">{{ f.name }}</a>
+        }
+      </nav>
+      <h1>{{ h.name }}</h1>
+    } @else {
+      <h1>{{ t.files.title }}</h1>
+    }
+  </div>
+  @if (session.mayChange()) {
+    @if (screen.narrow()) {
+      <py-add-button [label]="t.files.add">
+        @if (here(); as h) {
+          <button type="button" role="menuitem" (click)="sharingFolder.set({ kind: 'request', id: h.id, name: h.name })">{{ t.kinds.names.request }}<py-icon name="download" /></button>
+          <button type="button" role="menuitem" (click)="sharingFolder.set({ kind: 'folder', id: h.id, name: h.name })">{{ t.kinds.shareFolder }}<py-icon name="link" /></button>
+        }
+        <button type="button" role="menuitem" (click)="startNaming('new')">{{ t.files.newFolder }}<py-icon name="folder" /></button>
+        <button type="button" role="menuitem" (click)="choose()">{{ t.files.upload }}<py-icon name="upload" /></button>
+      </py-add-button>
+    } @else {
+    <div class="page-actions">
+      @if (here(); as h) {
+        <button type="button" class="btn btn-ghost" (click)="sharingFolder.set({ kind: 'folder', id: h.id, name: h.name })">{{ t.kinds.shareFolder }}</button>
+      }
+      <button type="button" class="btn btn-ghost" (click)="startNaming('new')">{{ t.files.newFolder }}</button>
+      <button type="button" class="btn btn-primary" (click)="choose()"><py-icon name="upload" />{{ t.files.upload }}</button>
+    </div>
+    }
+  }
+  <input #fileInput type="file" multiple hidden (change)="chosen(fileInput.files)" />
+</div>
+
+@if (leftovers().length) {
+  <section class="box left" aria-labelledby="left-title">
+    <h2 id="left-title">{{ t.files.unfinished }}</h2>
+    <p class="soft">{{ t.files.unfinishedText }}</p>
+    <ul>
+      @for (u of leftovers(); track u.id) {
+        <li>
+          <span class="cut">{{ u.name }}</span>
+          <small class="mono">{{ t.files.percentThere(percent(u)) }}</small>
+          <button type="button" class="btn btn-outline btn-sm" (click)="choose(u)">{{ t.files.resume }}</button>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="discard(u)">{{ t.files.discard }}</button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<section class="box list" [attr.aria-label]="t.files.title" [style.--row.px]="rowHeight()" [style.--tile.px]="tileHeight()">
+  <div class="tools">
+    @if (selected.size()) {
+      <label class="count">@if (view() === 'tiles' || screen.narrow()) {<input type="checkbox" [attr.aria-label]="t.files.all" [checked]="selected.all()" [indeterminate]="selected.some()" (change)="selected.toggleAll()" />}<span aria-live="polite">{{ t.files.selected(selected.size()) }}</span></label>
+      <div class="bulk">
+        @if (selectedFiles().length === selected.size()) {
+          <button type="button" class="btn btn-outline btn-sm" (click)="sharing.set(selected.list())">{{ t.files.share }}</button>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="tagging.set(selectedFiles())">{{ t.tags.assign }}</button>
+          @if (session.admin()) {
+            <button type="button" class="btn btn-ghost btn-sm" (click)="storing.set(selectedFiles())">{{ t.storage.title }}</button>
+          }
+        }
+        <button type="button" class="btn btn-ghost btn-sm" (click)="moving.set(selected.list())">{{ t.files.move }}</button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="remove(selected.list())">{{ t.delete }}</button>
+      </div>
+      <button type="button" class="btn btn-icon btn-ghost" [attr.aria-label]="t.cancel" (click)="selected.clear()"><py-icon name="close" /></button>
+    } @else {
+      <py-find-bar [filters]="filters()" [folder]="here()?.name ?? ''" (changed)="change($event)" />
+      <div class="views" role="group" [attr.aria-label]="t.find.view">
+        <button type="button" [class.is-on]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" [attr.aria-label]="t.find.list" [title]="t.find.list" (click)="look('list')"><py-icon name="list" [size]="15" /></button>
+        <button type="button" [class.is-on]="view() === 'tiles'" [attr.aria-pressed]="view() === 'tiles'" [attr.aria-label]="t.find.tiles" [title]="t.find.tiles" (click)="look('tiles')"><py-icon name="tiles" [size]="15" /></button>
+      </div>
+    }
+  </div>
+
+  @if (searching() || ((view() === 'tiles' || screen.narrow()) && ids().length)) {
+    <div class="info">
+      <p class="mono" role="status">
+        {{ !searching() ? t.tags.files(files().length) : found() ? t.find.hits(found()!.total + found()!.folders.length) : t.find.searching }}
+      </p>
+      @if (searching()) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="change({ q: '', kind: '', size: '', from: '', until: '', disk: '', tag: '', within: '' })">@if (screen.narrow()) {<py-icon name="close" [size]="14" /><span class="sr">{{ t.find.clear }}</span>} @else {{{ t.find.clear }}}</button>
+      }
+      @if (view() === 'tiles' || screen.narrow()) {
+        <label class="by"><span class="sr">{{ t.find.sort }}</span>
+          <select (change)="order($any($event.target).value, sort().desc)">
+            @for (s of sorts; track s) {
+              <option [value]="s" [selected]="s === sort().by">{{ t.files[s] }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" class="btn btn-icon btn-ghost" [attr.aria-label]="sort().desc ? t.find.descending : t.find.ascending" [title]="sort().desc ? t.find.descending : t.find.ascending" (click)="order(sort().by, !sort().desc)"><py-icon [name]="arrow()" [size]="14" /></button>
+      }
+    </div>
+  }
+
+  @if (waiting()) {
+    <py-loading />
+  } @else if (!ids().length) {
+    <div class="empty">
+      <h2>{{ searching() ? t.files.nothing : t.files.empty }}</h2>
+      <p>{{ searching() ? t.find.nothingText : session.mayChange() ? t.files.emptyText : t.users.emptyArea }}</p>
+      @if (!searching() && session.mayChange()) {
+        <button type="button" class="btn btn-outline" (click)="choose()">{{ t.files.upload }}</button>
+      }
+    </div>
+  } @else if (view() === 'list') {
+    <table [class.is-fixed]="!session.mayChange()" [attr.aria-rowcount]="entries().length + 1">
+      <thead>
+        <tr>
+          <th class="pick">@if (session.mayChange()) {<input type="checkbox" [attr.aria-label]="t.files.all" [checked]="selected.all()" [indeterminate]="selected.some()" (change)="selected.toggleAll()" />}</th>
+          <th [attr.aria-sort]="way('name')"><button type="button" (click)="order('name')">{{ t.files.name }}@if (way('name')) {<py-icon [name]="arrow()" [size]="12" />}</button></th>
+          @if (showPlaces()) {
+            <th class="place">{{ t.storage.title }}</th>
+          }
+          <th class="num" [attr.aria-sort]="way('size')"><button type="button" (click)="order('size')">@if (way('size')) {<py-icon [name]="arrow()" [size]="12" />}{{ t.files.size }}</button></th>
+          <th class="date" [attr.aria-sort]="way('date')"><button type="button" (click)="order('date')">{{ t.files.date }}@if (way('date')) {<py-icon [name]="arrow()" [size]="12" />}</button></th>
+          <th class="act"><span class="sr">{{ t.more }}</span></th>
+        </tr>
+      </thead>
+      <tbody #rows [class.is-old]="busy()">
+        @if (list.before()) {
+          <tr class="gap" aria-hidden="true"><td [attr.colspan]="screen.narrow() ? 4 : showPlaces() ? 6 : 5" [style.height.px]="list.before()"></td></tr>
+        }
+        @for (x of shownRows(); track x.id; let i = $index) {
+          @if (x.folder; as f) {
+            <tr [class.is-on]="selected.has(f.id)" [attr.aria-rowindex]="list.from() + i + 2" [draggable]="drags()" (dragstart)="grab($event, f.id)" (dragend)="moves.load.set(null)" (click)="session.mayChange() && selected.pick($event, f.id)" (mousedown)="selected.calm($event)" [pyDropFolder]="f.id" [dropName]="f.name">
+              <td class="pick">@if (session.mayChange()) {<input type="checkbox" [attr.aria-label]="t.files.select(f.name)" [checked]="selected.has(f.id)" (click)="selected.toggle(f.id, $event.shiftKey)" />}</td>
+              <td class="name">
+                <div class="cell">
+                  <span class="mini"><py-icon name="folder" /></span>
+                  <div class="what">
+                    <a class="plain cut" [routerLink]="['/admin/files', f.id]">{{ f.name }}</a>
+                    @if (searching()) {
+                      <small class="cut">{{ where(f.path) }}</small>
+                    }
+                  </div>
+                </div>
+              </td>
+              @if (showPlaces()) {
+                <td class="place"></td>
+              }
+              <td class="num">{{ t.files.items(f.items) }}</td>
+              <td class="date">{{ i18n.date(f.createdAt) }}</td>
+              <td class="act"><ng-container [ngTemplateOutlet]="folderMenu" [ngTemplateOutletContext]="{ $implicit: f }" /></td>
+            </tr>
+          } @else if (x.file; as f) {
+            <tr [class.is-on]="selected.has(f.id)" [class.is-flash]="flash() === f.id" [attr.aria-rowindex]="list.from() + i + 2" [draggable]="drags()" (dragstart)="grab($event, f.id)" (dragend)="moves.load.set(null)" (click)="session.mayChange() && selected.pick($event, f.id)" (mousedown)="selected.calm($event)">
+              <td class="pick">@if (session.mayChange()) {<input type="checkbox" [attr.aria-label]="t.files.select(f.name)" [checked]="selected.has(f.id)" (click)="selected.toggle(f.id, $event.shiftKey)" />}</td>
+              <td class="name">
+                <div class="cell">
+                  <py-thumb class="mini" [file]="f" />
+                  <div class="what">
+                    <button type="button" class="open" (click)="show(f)"><span class="cut">{{ f.name }}</span></button>
+                    @if (searching()) {
+                      <a class="plain cut from" [routerLink]="f.folderId ? ['/admin/files', f.folderId] : ['/admin/files']" [queryParams]="{ reveal: f.id }" [title]="t.find.goTo(where(f.path))">{{ where(f.path) }}</a>
+                    } @else if (screen.narrow() && showPlaces() && (f.storage.state !== 'server' || unmet(f.storage))) {
+                      <py-place class="under" [place]="f.storage" />
+                    }
+                  </div>
+                  @if (f.tags; as own) {
+                    <span class="tags">
+                      @for (tag of tags.of(own).slice(0, 2); track tag.id) {
+                        <py-tag [tag]="tag" />
+                      }
+                      @if (own.length > 2) {
+                        <small class="mono">+{{ own.length - 2 }}</small>
+                      }
+                    </span>
+                  }
+                  @if (f.shares) {
+                    <span class="tag">{{ t.files.shared(f.shares) }}</span>
+                  }
+                </div>
+              </td>
+              @if (showPlaces()) {
+                <td class="place"><button type="button" [attr.aria-label]="t.storage.change(f.name)" (click)="storing.set([f])">@if (disks()) {<span class="disk mono">{{ f.move && !f.move.error ? f.volume + ' → ' + f.move.target + ' ' + f.move.percent + ' %' : f.volume }}</span>}@if (!disks() || f.storage.state !== 'server' || unmet(f.storage)) {<py-place [place]="f.storage" />}@if (going(f); as g) {<span class="going" animate.leave="leave" aria-hidden="true"><i [style.scale]="g.level / 100 + ' 1'"></i></span>}</button></td>
+              }
+              <td class="num">{{ i18n.size(f.size) }}</td>
+              <td class="date">{{ i18n.date(f.createdAt) }}</td>
+              <td class="act"><ng-container [ngTemplateOutlet]="fileMenu" [ngTemplateOutletContext]="{ $implicit: f }" /></td>
+            </tr>
+          }
+        }
+        @if (list.after()) {
+          <tr class="gap" aria-hidden="true"><td [attr.colspan]="screen.narrow() ? 4 : showPlaces() ? 6 : 5" [style.height.px]="list.after()"></td></tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <div class="tiles" [class.is-old]="busy()">
+      @if (folders().length) {
+        <ul class="places">
+          @for (f of folders(); track f.id) {
+            <li [class.is-on]="selected.has(f.id)" [draggable]="drags()" (dragstart)="grab($event, f.id)" (dragend)="moves.load.set(null)" (click)="session.mayChange() && selected.pick($event, f.id)" (mousedown)="selected.calm($event)" [pyDropFolder]="f.id" [dropName]="f.name">
+              @if (session.mayChange()) {<input type="checkbox" [attr.aria-label]="t.files.select(f.name)" [checked]="selected.has(f.id)" (click)="selected.toggle(f.id, $event.shiftKey)" />}
+              <py-icon name="folder" />
+              <a class="plain" [routerLink]="['/admin/files', f.id]"><b class="cut">{{ f.name }}</b><small class="cut">{{ searching() ? where(f.path) : t.files.items(f.items) }}</small></a>
+              <ng-container [ngTemplateOutlet]="folderMenu" [ngTemplateOutletContext]="{ $implicit: f }" />
+            </li>
+          }
+        </ul>
+      }
+      <ul #grid class="grid" [style.grid-template-columns]="'repeat(' + columns() + ', minmax(0, 1fr))'" [style.padding-top.px]="tiles.before()" [style.padding-bottom.px]="tiles.after()">
+        @for (f of shownTiles(); track f.id) {
+          <li [class.is-on]="selected.has(f.id)" [class.is-flash]="flash() === f.id" [draggable]="drags()" (dragstart)="grab($event, f.id)" (dragend)="moves.load.set(null)" (click)="session.mayChange() && selected.pick($event, f.id)" (mousedown)="selected.calm($event)">
+            <button type="button" class="face" [attr.aria-label]="opening(f) + ': ' + f.name" (click)="show(f)"><py-thumb [file]="f" [large]="true" /></button>
+            @if (session.mayChange()) {<input type="checkbox" [attr.aria-label]="t.files.select(f.name)" [checked]="selected.has(f.id)" (click)="selected.toggle(f.id, $event.shiftKey)" />}
+            <div class="foot">
+              <div class="what">
+                <b class="cut" [title]="f.name">{{ f.name }}</b>
+                <small class="mono">{{ i18n.size(f.size) }}@if (f.shares) {<py-icon name="link" [size]="12" /><span class="sr">{{ t.files.shared(f.shares) }}</span>}@for (tag of tags.of(f.tags).slice(0, 4); track tag.id) {<i [attr.data-tag]="tag.color" [title]="tag.name"><span class="sr">{{ tag.name }}</span></i>}</small>
+              </div>
+              <ng-container [ngTemplateOutlet]="fileMenu" [ngTemplateOutletContext]="{ $implicit: f }" />
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+  @if (searching() && more() > 0) {
+    <p class="further"><button type="button" class="btn btn-outline" [disabled]="busy()" (click)="loadMore()">{{ t.find.more(more() > 200 ? 200 : more()) }}</button></p>
+  }
+</section>
+<div #ghost class="ghost mono" aria-hidden="true"></div>
+
+<ng-template #folderMenu let-f>
+  @if (session.mayChange()) {
+    <py-menu [label]="t.files.menu(f.name)">
+      <button type="button" role="menuitem" (click)="sharingFolder.set({ kind: 'folder', id: f.id, name: f.name })">{{ t.kinds.shareFolder }}</button>
+      <button type="button" role="menuitem" (click)="sharingFolder.set({ kind: 'request', id: f.id, name: f.name })">{{ t.kinds.names.request }}</button>
+      <button type="button" role="menuitem" (click)="startNaming('folders', f.id, f.name)">{{ t.rename }}</button>
+      <button type="button" role="menuitem" (click)="moving.set([f.id])">{{ t.files.move }}</button>
+      <button type="button" role="menuitem" class="danger" (click)="remove([f.id])">{{ t.delete }}</button>
+    </py-menu>
+  }
+</ng-template>
+<ng-template #fileMenu let-f>
+  <py-menu [label]="t.files.menu(f.name)">
+    <button type="button" role="menuitem" (click)="show(f)">{{ opening(f) }}</button>
+    @if (f.preview === 'audio') {
+      <button type="button" role="menuitem" (click)="viewing.set(f.id)">{{ t.viewer.details }}</button>
+    }
+    @if (searching()) {
+      <a role="menuitem" class="plain" [routerLink]="f.folderId ? ['/admin/files', f.folderId] : ['/admin/files']" [queryParams]="{ reveal: f.id }">{{ t.find.goTo(f.path?.at(-1)?.name ?? t.files.title) }}</a>
+    }
+    @if (session.mayChange()) {
+      <button type="button" role="menuitem" (click)="sharing.set([f.id])">{{ t.files.share }}</button>
+    }
+    <a role="menuitem" class="plain" [href]="'/api/admin/files/' + f.id + '/download'" download [attr.data-name]="f.name">{{ t.files.download }}</a>
+    @if (session.mayChange()) {
+      <button type="button" role="menuitem" (click)="tagging.set([f])">{{ t.tags.assign }}</button>
+      @if (session.admin()) {
+        <button type="button" role="menuitem" (click)="storing.set([f])">{{ t.storage.title }}</button>
+      }
+      <button type="button" role="menuitem" (click)="past.set(f)">{{ t.files.history }}</button>
+      <button type="button" role="menuitem" (click)="startNaming('files', f.id, f.name)">{{ t.rename }}</button>
+      <button type="button" role="menuitem" (click)="moving.set([f.id])">{{ t.files.move }}</button>
+      <button type="button" role="menuitem" class="danger" (click)="remove([f.id])">{{ t.delete }}</button>
+    }
+  </py-menu>
+</ng-template>
+
+@if (depth()) {
+  <div class="drop" aria-hidden="true"><p><py-icon name="download" [size]="28" />{{ t.files.drop }}</p></div>
+}
+
+@if (naming(); as n) {
+  <py-dialog #d [heading]="n.kind === 'new' ? t.files.newFolder : t.files.renameTitle" (closed)="naming.set(null)">
+    <form id="name-form" (ngSubmit)="saveName(d)">
+      <label class="field"><span class="label">{{ n.kind === 'new' ? t.files.folderName : t.files.newName }}</span><input class="input" name="name" autocomplete="off" autofocus required [(ngModel)]="newName" /></label>
+    </form>
+    <ng-container actions>
+      <button type="button" class="btn btn-ghost" (click)="d.close()">{{ t.cancel }}</button>
+      <button form="name-form" class="btn btn-primary" [disabled]="!newName().trim()">{{ n.kind === 'new' ? t.files.create : t.save }}</button>
+    </ng-container>
+  </py-dialog>
+}
+@if (moving(); as ids) {
+  <py-dialog #d [heading]="t.files.moveTo" (closed)="moving.set(null)">
+    <py-picker [foldersOnly]="true" [hidden]="ids" (folder)="target.set($event)" (opened)="targetName = $event" />
+    <ng-container actions>
+      <button type="button" class="btn btn-ghost" (click)="d.close()">{{ t.cancel }}</button>
+      <button type="button" class="btn btn-primary" (click)="move(d)">{{ t.files.moveHere }}</button>
+    </ng-container>
+  </py-dialog>
+}
+@if (viewing(); as id) {
+  <py-viewer [items]="viewItems()" [start]="id" [details]="about" [origin]="origin()" (showing)="viewing.set($event)" (closed)="viewing.set(null)" />
+}
+<ng-template #about let-item let-facts="facts">
+  @if (byId().get(item.id); as f) {
+    <py-file-details [file]="f" [facts]="facts" [folder]="where(listing()?.path)" (replaced)="replaced($event)" (tagging)="tagging.set([f])" />
+  }
+</ng-template>
+@if (tagging(); as list) {
+  <py-tags-dialog [files]="list" (closed)="tagging.set(null)" />
+}
+@if (past(); as f) {
+  <py-history-dialog [file]="f" (closed)="past.set(null); refresh()" />
+}
+@if (same(); as s) {
+  <py-dialog #d [heading]="t.files.sameTitle(s.taken)" (closed)="same.set(null)">
+    <p class="soft">{{ t.files.sameText }}</p>
+    <ng-container actions>
+      <button type="button" class="btn btn-outline" (click)="s.add(false); d.close()">{{ t.files.sameBoth }}</button>
+      <button type="button" class="btn btn-primary" autofocus (click)="s.add(true); d.close()">{{ t.files.sameReplace }}</button>
+    </ng-container>
+  </py-dialog>
+}
+@if (storing(); as list) {
+  <py-storage-dialog [files]="list" (closed)="storing.set(null); refresh()" />
+}
+@if (sharingFolder(); as f) {
+  <py-share-dialog [start]="f" (closed)="sharingFolder.set(null); refresh()" />
+}
+@if (sharing(); as ids) {
+  <py-share-dialog [fileIds]="ids" (closed)="sharing.set(null); refresh()" />
+}

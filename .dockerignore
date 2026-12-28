@@ -1,0 +1,12 @@
+*
+!cmd
+!internal
+!go.mod
+!go.sum
+!web
+internal/ui/dist
+web/node_modules
+web/.angular
+web/out-tsc
+!LICENSE
+!deploy/licenses.sh

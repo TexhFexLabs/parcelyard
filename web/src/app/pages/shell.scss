@@ -1,0 +1,16 @@
+:host { display: block; }
+main:focus { outline: none; }
+.with-side { display: grid; grid-template-columns: 252px minmax(0, 1fr); align-items: start; }
+header { position: sticky; z-index: 10; top: 0; padding-top: env(safe-area-inset-top); background: var(--bg-nav); backdrop-filter: blur(12px); border-bottom: 1px solid var(--rule); }
+.bar { display: flex; align-items: center; gap: 28px; max-width: 1080px; height: 56px; margin: 0 auto; padding: 0 24px; }
+nav { display: flex; align-self: stretch; gap: 22px; }
+nav a { position: relative; display: flex; align-items: center; font-size: 13.5px; font-weight: 500; color: var(--fg-2); text-decoration: none; transition: color var(--dur-1); }
+nav a:hover, nav a.is-on { color: var(--fg); }
+nav a.is-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); }
+.end { display: flex; align-items: center; gap: 2px; margin-left: auto; margin-right: -8px; }
+@media (max-width: 720px) {
+  .bar { flex-wrap: wrap; gap: 0; height: auto; padding: 0 16px; }
+  .brand { height: 52px; }
+  nav { order: 3; flex: 0 0 100%; gap: 0; justify-content: space-between; height: 42px; }
+  nav a { font-size: 13px; }
+}

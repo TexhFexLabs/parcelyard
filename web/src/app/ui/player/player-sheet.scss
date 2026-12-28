@@ -1,0 +1,50 @@
+dialog {
+  width: min(100vw - 48px, 940px); max-width: none; max-height: min(100dvh - 48px, 760px); margin: auto; padding: 0; border: var(--box-border); border-radius: 16px;
+  background: var(--bg-2); color: var(--fg); box-shadow: var(--shadow-lg); overflow: hidden; outline: none;
+  &.is-alone { width: min(100vw - 48px, 520px); }
+  &[open] { display: flex; flex-direction: column; animation: pop var(--dur-3) var(--ease-out); }
+  &::backdrop { background: var(--overlay); animation: fade var(--dur-2) var(--ease-out); transition: opacity var(--dur-2); }
+  &.is-leaving::backdrop { opacity: 0; }
+}
+header { position: relative; display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 0 12px; .btn { width: 44px; min-height: 44px; } }
+.grip { display: none; }
+.from { flex: 0 1 auto; min-width: 0; padding: 10px 6px; font-size: 12px; color: var(--fg-2); &:hover { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); } }
+.body { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--rule); outline: none; }
+.is-alone .body { grid-template-columns: minmax(0, 1fr); }
+.one { min-width: 0; padding: 26px 32px 28px; overflow-y: auto; }
+img { display: block; width: 100%; aspect-ratio: 2.4; margin-bottom: 20px; border-radius: 10px; object-fit: cover; outline: 1px solid var(--image-edge); outline-offset: -1px; background: var(--bg-3); }
+h2 { display: -webkit-box; font-size: 21px; font-weight: 740; line-height: 1.25; letter-spacing: -0.045em; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.meta { margin: 6px 0 24px; font-size: 12px; color: var(--fg-3); }
+.all { min-width: 0; padding: 0 10px 12px; border-left: 1px solid var(--rule); background: var(--bg-3); overflow-y: auto; overscroll-behavior: contain; }
+h3 { position: sticky; top: 0; padding: 16px 10px 8px; background: var(--bg-3); font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--fg-3); }
+li button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 10px; border-radius: var(--r-ui); font-size: 13.5px; transition: background-color var(--dur-1); .cut { flex: 1; } @media (hover: hover) { &:hover { background: var(--hover); } } &:focus-visible { outline-offset: -2px; } }
+.number { display: inline-grid; flex: none; place-items: center; min-width: 22px; font-size: 11.5px; color: var(--fg-3); }
+li small { flex: none; font-size: 11.5px; color: var(--fg-3); }
+.is-on button { background: var(--fill); font-weight: 550; }
+.is-on .number { color: var(--accent-ink); }
+@media (max-width: 720px) {
+  dialog, dialog.is-alone {
+    width: 100vw; height: calc(100dvh - env(safe-area-inset-top) - 10px); max-height: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: 18px 18px 0 0;
+    &[open] { animation: up 0.34s var(--ease-out); }
+  }
+  header { min-height: 62px; padding: 12px 8px 0; touch-action: none; }
+  .grip { position: absolute; top: 8px; left: 50%; display: block; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--rule-2); }
+  .body, .is-alone .body { display: block; border: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .one { padding: 14px 22px 26px; overflow: visible; }
+  img { aspect-ratio: 2; }
+  .all { padding: 0 12px 12px; border: 0; border-top: 1px solid var(--rule); background: none; overflow: visible; }
+  h3 { position: static; background: none; }
+  li button { min-height: 50px; font-size: 14.5px; }
+}
+/* A phone on its side is too low for two columns that scroll on their own. */
+@media (max-height: 560px) and (min-width: 721px) {
+  dialog { max-height: calc(100dvh - 12px); }
+  header { min-height: 46px; }
+  .one { padding-block: 12px; }
+  img { display: none; }
+  h2 { font-size: 17px; -webkit-line-clamp: 1; }
+  .meta { margin: 2px 0 10px; }
+  py-transport { --scrub: 48px; --above: 4px; }
+}
+@media (max-height: 700px) and (max-width: 720px) { img { aspect-ratio: 3.2; } .meta { margin-bottom: 14px; } py-transport { --scrub: 76px; } }
+@keyframes up { from { translate: 0 100%; } }

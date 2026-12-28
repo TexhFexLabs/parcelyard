@@ -1,0 +1,148 @@
+@let all = i18n.t();
+@let t = all.welcome;
+<div class="top">
+  <a class="brand" routerLink="/admin"><py-mark />Parcelyard</a>
+  <span class="end"><py-prefs />@if (now()?.done) {<a class="btn btn-ghost" routerLink="/admin/settings">{{ all.close }}</a>}</span>
+</div>
+<div class="frame" [class.is-single]="page() === 'run' || page() === 'devices'">
+  <main id="main">
+    <nav [attr.aria-label]="t.progress">
+      <ol class="steps">
+        @for (p of path(); track p; let i = $index) {
+          <li>
+            @if (p === page()) {<span aria-current="step"><i></i>{{ t.steps[p] }}</span>}
+            @else if (i < at() && page() !== 'run' && page() !== 'devices') {<button type="button" class="done" (click)="go(p)"><i></i>{{ t.steps[p] }}</button>}
+            @else {<span [class.done]="i < at()"><i></i>{{ t.steps[p] }}</span>}
+          </li>
+        }
+      </ol>
+    </nav>
+
+    <form class="step" novalidate (ngSubmit)="submit()">
+      @switch (page()) {
+        @case ('start') {
+          <h1 tabindex="-1">{{ t.start }}</h1>
+          <p class="soft">{{ t.startText }}</p>
+          <py-choices [label]="t.steps.start" [options]="presets()" [value]="preset()" (valueChange)="setPreset($any($event))" />
+        }
+        @case ('reach') {
+          <h1 tabindex="-1">{{ t.reach }}</h1>
+          <p class="soft">{{ t.reachText }}</p>
+          <py-choices [label]="t.steps.reach" [options]="ways()" [value]="way()" (valueChange)="setWay($any($event))" />
+          @if (way() !== 'proxy') {<p class="note">{{ way() === 'home' ? t.homeNote : way() === 'cloudflare' ? t.cloudNote : t.tailscaleNote }}</p>}
+        }
+        @case ('admin') {
+          <h1 tabindex="-1">{{ t.admin }}</h1>
+          <p class="soft">{{ t.adminText }}</p>
+          <py-choices [label]="t.steps.admin" [options]="guards()" [value]="guard()" (valueChange)="setGuard($any($event))" />
+          @if (guard() === 'nothing') {<p class="note" data-tone="warn">{{ t.guardNote }}</p>}
+        }
+        @case ('share') {
+          <h1 tabindex="-1">{{ t.share }}</h1>
+          <p class="soft">{{ t.shareText }}</p>
+          <py-choices [label]="t.steps.share" [options]="sharings()" [value]="sharing()" (valueChange)="sharing.set($any($event))" />
+          @if (sharing() !== 'off') {
+            <label class="extra"><span><b>{{ t.requests }}</b><small>{{ t.requestsText }}</small></span><input class="switch" type="checkbox" role="switch" name="requests" [(ngModel)]="requests" /></label>
+          }
+        }
+        @case ('address') {
+          <h1 tabindex="-1">{{ t.address }}</h1>
+          @if (kept()) {
+            <p class="soft">{{ t.keepCloud }}</p>
+            <dl class="box facts"><div><dt>{{ t.shareHost }}</dt><dd class="mono">{{ shareHost() }}</dd></div>@if (adminHost()) {<div><dt>{{ t.adminHost }}</dt><dd class="mono">{{ adminHost() }}</dd></div>}</dl>
+          } @else {
+            <p class="soft">{{ way() === 'proxy' ? t.proxyText : t.cloudText }}</p>
+            @if (way() === 'proxy') {
+              <py-choices [grid]="true" [label]="t.proxyKind" [options]="proxies" [(value)]="proxyKind" />
+            } @else {
+              <p><a class="btn btn-outline" [href]="tokenLink()" target="_blank" rel="noopener"><py-icon name="external" />{{ t.tokenOpen }}</a></p>
+              <ol class="how">@for (s of t.tokenHow; track s) {<li>{{ s }}</li>}</ol>
+              <details>
+                <summary>{{ t.tokenRights }}</summary>
+                <ul class="mono rights">@for (r of rights(); track r) {<li>{{ r }}</li>}</ul>
+              </details>
+              <label class="field"><span class="label">{{ t.token }}</span><input class="input mono" type="password" name="cf-token" autocomplete="off" required [ngModel]="token()" (ngModelChange)="setToken($event)" /></label>
+              @if (zones().length > 1) {
+                <label class="field"><span class="label">{{ t.zone }}</span><select class="input" name="zone" [ngModel]="zone()" (ngModelChange)="chooseZone($event)"><option value="" disabled>{{ t.zoneChoose }}</option>@for (z of zones(); track z) {<option [value]="z">{{ z }}</option>}</select></label>
+              }
+            }
+            @if (way() === 'proxy' || zone()) {
+              <label class="field"><span class="label">{{ t.shareHost }}</span><input class="input mono" name="share-host" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" required [placeholder]="'files.example.org'" [ngModel]="shareHost()" (ngModelChange)="shareHost.set($event); look.set(null)" /></label>
+              @if (guard() === 'devices') {
+                  <label class="field"><span class="label">{{ t.adminHost }}</span><input class="input mono" name="admin-host" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" required [placeholder]="'files-admin.example.org'" [ngModel]="adminHost()" (ngModelChange)="adminHost.set($event); look.set(null)" /><span class="hint">{{ t.adminHostText }}</span></label>
+              }
+            }
+            @if (look(); as l) {
+              @if (l.missing.length) {<div class="note" data-tone="error">{{ t.missing }}<ul class="mono rights">@for (m of l.missing; track m) {<li>{{ m }}</li>}</ul>{{ t.missingText }}</div>}
+              @if (l.taken.length) {<p class="note" data-tone="error">{{ t.taken(l.taken) }}</p>}
+              @if (l.full) {<p class="note" data-tone="error">{{ t.full }}</p>}
+            }
+          }
+        }
+        @case ('sum') {
+          <h1 tabindex="-1">{{ t.sum }}</h1>
+          <p class="soft">{{ t.sumText }}</p>
+          <ul class="sum box">
+            @for (r of rows(); track r.page) {
+              <li><span>{{ t.steps[r.page] }}</span><b>{{ r.text }}</b><button type="button" class="btn btn-ghost btn-sm" [attr.aria-label]="t.steps[r.page] + ' ' + t.change" (click)="edit(r.page)">{{ t.change }}</button></li>
+            }
+          </ul>
+          @if (look()?.http3 && guard() === 'devices' && way() === 'cloudflare') {
+            <label class="extra"><span><b>{{ t.http3 }}</b><small>{{ t.http3Text(look()!.others) }}</small></span><input class="switch" type="checkbox" role="switch" name="http3" [(ngModel)]="http3Off" /></label>
+          }
+          <div class="lists">
+            <section><h2>{{ t.todo }}</h2><ol>@for (x of todo(); track x) {<li>{{ x }}</li>}</ol></section>
+            <section><h2>{{ t.know }}</h2><ul>@for (n of notes(); track n) {<li>{{ t.notes[n] }}</li>}</ul></section>
+          </div>
+          @if (now()?.done) {
+            <input type="text" name="username" value="parcelyard" autocomplete="username" hidden />
+            <label class="field"><span class="label">{{ t.password }}</span><input class="input" type="password" name="password" autocomplete="current-password" required [(ngModel)]="password" /><span class="hint">{{ t.passwordText }}</span></label>
+          }
+        }
+        @case ('run') {
+          @if (busy()) {
+            <h1 tabindex="-1">{{ t.running }}</h1>
+            <p class="soft">{{ t.runningText }}</p>
+            <ol class="run" role="status">
+              @for (w of work(); track w.what) {
+                <li [class.is-done]="w.done"><i></i>{{ all.connect.work[w.what] }}@if (w.of > 1 && !w.done) {<span class="mono soft">{{ w.n }}/{{ w.of }}</span>}</li>
+              }
+            </ol>
+          } @else if (failed()) {
+            <h1 tabindex="-1">{{ t.failed }}</h1>
+            <p class="soft">{{ left() ? t.failedLeft : t.failedText }}</p>
+            <p class="note mono" data-tone="error">{{ failed() }}</p>
+          } @else {
+            <h1 tabindex="-1">{{ way() === 'home' ? t.ready : now()?.state?.state === 'on' ? t.connected : t.almost }}</h1>
+            @if (way() === 'home') {<p class="soft">{{ t.readyHome }}</p>}
+            <py-way-state [open]="true" />
+          }
+        }
+        @case ('devices') {
+          <h1 tabindex="-1">{{ t.devices }}</h1>
+          <p class="soft">{{ t.devicesText }}</p>
+        }
+      }
+      <div role="alert">@if (error()) {<p class="note" data-tone="error">{{ error() }}</p>}</div>
+      @if (page() !== 'run' && page() !== 'devices') {
+        <div class="go">
+          @if (at()) {<button type="button" class="btn btn-ghost" (click)="go(path()[at() - 1])">{{ all.back }}</button>}
+          @else if (!now()?.done) {<button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="later()">{{ t.later }}</button>}
+          @else {<span></span>}
+          <button class="btn btn-primary" [disabled]="busy() || !mayGo()">{{ page() === 'sum' ? t.submit : page() === 'address' && way() === 'cloudflare' && !zones().length && !kept() ? t.tokenCheck : t.next }}</button>
+        </div>
+      }
+    </form>
+
+    @if (page() === 'devices') {<py-device-list class="list" />}
+    @if (!busy() && (page() === 'run' || page() === 'devices')) {
+      <div class="go">
+        @if (failed()) {<button type="button" class="btn btn-primary" (click)="go('sum')">{{ all.back }}</button>}
+        @else if (page() === 'run' && guarded()) {<a class="btn btn-ghost" routerLink="/admin/files">{{ t.finish }}</a><button type="button" class="btn btn-primary" (click)="go('devices')">{{ t.toDevices }}</button>}
+        @else {<span></span><a class="btn" [class.btn-primary]="settled()" [class.btn-ghost]="!settled()" routerLink="/admin/files">{{ t.finish }}</a>}
+      </div>
+    }
+  </main>
+  @if (page() !== 'run' && page() !== 'devices') {<aside><py-who-gets-in [wish]="wish()" /></aside>}
+</div>
+<py-confirm />

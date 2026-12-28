@@ -1,0 +1,413 @@
+/* Look of Parcelyard. The colours, type and controls are called "Heat":
+   graphite or warm paper, ink type, one ember accent.
+   Components use the tokens below and never a colour of their own. */
+
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-latin-standard-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+A720-A7FF; }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; font-display: swap; src: url('/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; font-display: swap; src: url('/fonts/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+
+:root, [data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #101113;
+  --bg-2: #17181b;
+  --bg-3: #0a0b0c;
+  --bg-float: #1d1e22;
+  --bg-input: #0c0d0f;
+  --bg-nav: rgba(16, 17, 19, 0.86);
+  --fg: #e4e2dc;
+  --fg-2: #989794;
+  --fg-3: #878680;
+  --rule: rgba(228, 226, 220, 0.1);
+  --rule-2: rgba(228, 226, 220, 0.24);
+  --hover: rgba(228, 226, 220, 0.045);
+  --fill: rgba(228, 226, 220, 0.07);
+  --accent: #ff5a36;
+  --accent-ink: #ff6a48;
+  --accent-glow: rgba(255, 90, 54, 0.14);
+  --on-accent: #101113;
+  --good: #3fb950;
+  --warn: #d6a440;
+  --error: #f0506a;
+  --info: #78b2ec;
+  --tag-grey: #8f8d88; --tag-red: #ef6a6a; --tag-amber: #dcae4a; --tag-green: #58bd68; --tag-teal: #45b8b0; --tag-blue: #6ea9ea; --tag-violet: #a78bec; --tag-pink: #e580b8;
+  --overlay: rgba(6, 6, 7, 0.68);
+  --image-edge: rgba(255, 255, 255, 0.1);
+  --box-border: 1px solid rgba(228, 226, 220, 0.08);
+  --box-shadow: inset 0 1px 0 rgba(228, 226, 220, 0.04), 0 24px 48px -28px rgba(0, 0, 0, 0.7);
+  --shadow-md: inset 0 1px 0 rgba(228, 226, 220, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.8);
+  --shadow-lg: inset 0 1px 0 rgba(228, 226, 220, 0.04), 0 28px 64px -24px rgba(0, 0, 0, 0.85);
+
+  --r-ui: 6px;
+  --r-box: 10px;
+  --r-inner: var(--r-ui);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  --control: 34px;
+  --bar: 64px; /* height of the player */
+  --below: 0px; /* what the player takes away at the bottom */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-1: 0.15s;
+  --dur-2: 0.19s;
+  --dur-3: 0.28s;
+}
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f2eee5;
+  --bg-2: #faf7f0;
+  --bg-3: #e9e4d8;
+  --bg-float: #faf7f0;
+  --bg-input: #fffdf8;
+  --bg-nav: rgba(242, 238, 229, 0.88);
+  --fg: #17150f;
+  --fg-2: #59564f;
+  --fg-3: #67635c;
+  --rule: rgba(23, 21, 15, 0.13);
+  --rule-2: rgba(23, 21, 15, 0.3);
+  --hover: rgba(23, 21, 15, 0.035);
+  --fill: rgba(23, 21, 15, 0.06);
+  --accent: #e8461e;
+  --accent-ink: #c73912;
+  --accent-glow: rgba(232, 70, 30, 0.12);
+  --on-accent: #ffffff;
+  --good: #2c8a3c;
+  --warn: #8a5e06;
+  --error: #c8283f;
+  --info: #2e6fb8;
+  --tag-grey: #7b776f; --tag-red: #cf3a3a; --tag-amber: #b07c0c; --tag-green: #2f8f42; --tag-teal: #14857e; --tag-blue: #2e6fb8; --tag-violet: #7450c8; --tag-pink: #bd3f85;
+  --overlay: rgba(38, 30, 18, 0.34);
+  --image-edge: rgba(0, 0, 0, 0.1);
+  --box-border: 1px solid rgba(23, 21, 15, 0.09);
+  --box-shadow: 0 1px 2px rgba(60, 45, 20, 0.05), 0 18px 40px -28px rgba(60, 45, 20, 0.18);
+  --shadow-md: 0 12px 30px -14px rgba(60, 45, 20, 0.32);
+  --shadow-lg: 0 1px 2px rgba(60, 45, 20, 0.06), 0 26px 56px -24px rgba(60, 45, 20, 0.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; -webkit-text-size-adjust: 100%; scrollbar-color: var(--rule-2) transparent; }
+body {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.6 var(--font-sans);
+  font-variant-ligatures: no-contextual;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+  /* A phone on its side has the camera there. */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+py-root { display: block; }
+body:has(dialog[open]) { overflow: hidden; }
+h1, h2, h3 { font-family: var(--font-mono); text-wrap: balance; }
+h1 { font-size: clamp(24px, 2.2vw, 30px); font-weight: 760; line-height: 1.12; letter-spacing: -0.045em; }
+h2 { font-size: 17px; font-weight: 700; line-height: 1.25; letter-spacing: -0.035em; }
+h3 { font-size: 14px; font-weight: 650; line-height: 1.35; letter-spacing: -0.02em; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
+a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--accent) 60%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  &:hover { text-decoration-color: var(--accent); }
+}
+a.plain { text-decoration: none; }
+::selection { background: color-mix(in oklch, var(--accent) 32%, transparent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type='checkbox']:not(.switch) {
+  appearance: none;
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid color-mix(in oklab, var(--fg) 42%, transparent);
+  border-radius: 4px;
+  background: center / 12px no-repeat;
+  cursor: pointer;
+  transition: background-color var(--dur-1), border-color var(--dur-1);
+  &:hover { border-color: var(--fg); }
+  &:checked, &:indeterminate { border-color: var(--accent); background-color: var(--accent); }
+  &:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3 5 8.8l4.7-5.4' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  &:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' stroke='white' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
+}
+
+input[type='radio'] {
+  appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid color-mix(in oklab, var(--fg) 42%, transparent);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: border-color var(--dur-1), border-width var(--dur-1);
+  &:hover { border-color: var(--fg); }
+  &:checked { border: 5px solid var(--accent); }
+}
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.soft { color: var(--fg-2); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lines { white-space: pre-line; }
+
+/* Buttons: one ink block per view, everything else is quieter. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--control);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-ui);
+  font: 600 12.5px/1 var(--font-mono);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--dur-1), border-color var(--dur-1), color var(--dur-1), scale var(--dur-1);
+  &:active:not(:disabled) { scale: 0.97; }
+  &:disabled { opacity: 0.42; cursor: not-allowed; }
+}
+.btn-primary {
+  background: var(--fg);
+  color: var(--bg);
+  &:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); }
+}
+.btn-outline {
+  border-color: var(--rule-2);
+  &:hover:not(:disabled) { border-color: var(--fg); background: var(--hover); }
+}
+.btn-ghost {
+  color: var(--fg-2);
+  &:hover:not(:disabled) { color: var(--fg); background: var(--fill); }
+}
+.btn-danger {
+  color: var(--error);
+  border-color: color-mix(in oklch, var(--error) 55%, transparent);
+  &:hover:not(:disabled) { background: color-mix(in oklch, var(--error) 12%, transparent); border-color: var(--error); }
+}
+.btn-sm { min-height: 28px; padding: 0 10px; font-size: 12px; gap: 6px; }
+.btn-icon { width: 32px; min-height: 32px; padding: 0; flex: none; }
+.btn-block { width: 100%; }
+
+/* Boxes */
+.box { background: var(--bg-2); border: var(--box-border); border-radius: var(--r-box); box-shadow: var(--box-shadow); }
+.note {
+  --tone: var(--info);
+  padding: 11px 14px;
+  border: 1px solid color-mix(in oklab, var(--tone) 30%, var(--rule));
+  border-radius: var(--r-ui);
+  background: color-mix(in oklch, var(--tone) 10%, transparent);
+  font-size: 13px;
+  line-height: 1.5;
+  &[data-tone='warn'] { --tone: var(--warn); }
+  &[data-tone='error'] { --tone: var(--error); }
+  &[data-tone='good'] { --tone: var(--good); }
+}
+.code {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-ui);
+  background: var(--bg-3);
+  code { flex: 1; min-width: 0; font: 12px/1.6 var(--font-mono); overflow-wrap: anywhere; padding: 8px 0; }
+}
+.empty {
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--fg-2);
+  h2, h3 { color: var(--fg); margin-bottom: 6px; }
+  p { max-width: 44ch; margin: 0 auto; text-wrap: pretty; }
+  .btn { margin-top: 20px; }
+}
+
+/* State as a word with a dot, never as colour alone. */
+.state {
+  --tone: var(--fg-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--fg-2);
+  white-space: nowrap;
+  &::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
+  &[data-state='open'] { --tone: var(--good); }
+  &[data-state='locked'] { --tone: var(--error); }
+  &[data-state='expired'], &[data-state='exhausted'] { --tone: var(--warn); }
+}
+.tag { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 1px solid var(--rule-2); border-radius: 5px; font: 500 11px/1 var(--font-mono); color: var(--fg-2); white-space: nowrap; }
+
+/* Tags: the colour is only a help, the name always stands beside it or in the title. */
+@each $c in 'grey', 'red', 'amber', 'green', 'teal', 'blue', 'violet', 'pink' { [data-tag='#{$c}'] { --tag: var(--tag-#{$c}); } }
+
+/* Colours of code, painted over plain text. See ui/viewer/code.ts. */
+::highlight(py-key) { color: var(--accent-ink); }
+::highlight(py-text) { color: var(--good); }
+::highlight(py-number) { color: var(--info); }
+::highlight(py-note) { color: var(--fg-3); }
+::highlight(py-plus) { color: var(--good); }
+::highlight(py-minus) { color: var(--error); }
+
+/* Forms */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field + .field { margin-top: 18px; }
+.label { font-size: 13px; font-weight: 550; }
+.label small { font-size: 12px; font-weight: 400; color: var(--fg-3); margin-left: 6px; }
+.hint { font-size: 12.5px; line-height: 1.5; color: var(--fg-3); }
+.input {
+  width: 100%;
+  min-height: var(--control);
+  padding: 6px 11px;
+  border: 1px solid var(--rule-2);
+  border-radius: var(--r-ui);
+  background: var(--bg-input);
+  outline: none;
+  transition: border-color var(--dur-1), box-shadow var(--dur-1);
+  &:hover:not(:focus, :disabled) { border-color: color-mix(in oklab, var(--fg) 45%, transparent); }
+  &:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  &::placeholder { color: var(--fg-3); }
+}
+textarea.input { min-height: 72px; resize: vertical; line-height: 1.55; field-sizing: content; max-height: 40dvh; }
+select.input {
+  appearance: none;
+  padding-right: 28px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--fg-3) 50%), linear-gradient(135deg, var(--fg-3) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 11px) 52%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+/* List or tiles */
+.views[role='group'] { display: flex; flex: none; padding: 2px; border: 1px solid var(--rule-2); border-radius: var(--r-ui); button { display: grid; place-items: center; width: 30px; height: 26px; border-radius: 4px; color: var(--fg-3); transition: background-color var(--dur-1), color var(--dur-1); &:hover { color: var(--fg); } &.is-on { background: var(--fill); color: var(--fg); } } }
+.with-button { display: flex; gap: 8px; margin-top: 10px; .input { margin: 0 !important; flex: 1; min-width: 0; } }
+.switch {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 36px !important;
+  height: 20px !important;
+  border-radius: 999px;
+  background: var(--rule-2);
+  transition: background-color var(--dur-1);
+  &::before { content: ''; position: absolute; inset: 3px auto auto 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--fg); transition: translate var(--dur-2) var(--ease-out), background-color var(--dur-1); }
+  &:checked { background: var(--accent); }
+  &:checked::before { translate: 16px 0; background: #fff; }
+}
+[data-theme='light'] .switch::before { background: #fffdf8; }
+
+/* A small slider. --at is how far it is, for browsers that cannot colour that part by themselves. */
+input[type='range'] {
+  appearance: none; height: 24px; background: linear-gradient(to right, var(--accent) var(--at, 0%), color-mix(in oklab, var(--fg) 24%, transparent) var(--at, 0%)) center / 100% 3px no-repeat; cursor: pointer;
+  &::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--fg); }
+  &::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--fg); }
+}
+
+.track { height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+.track > div { height: 100%; border-radius: 2px; background: var(--accent); transform-origin: left; transition: width 0.25s linear; }
+
+/* Menu entries */
+.menu [role='menuitem'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-inner);
+  font-size: 13.5px;
+  color: var(--fg);
+  text-decoration: none;
+  py-icon { color: var(--fg-2); }
+  &:hover, &:focus-visible { background: var(--fill); outline: none; }
+  &.danger, &.danger py-icon { color: var(--error); }
+}
+
+/* Messages */
+.toasts { position: fixed; z-index: 50; left: 50%; bottom: calc(24px + var(--below) + env(safe-area-inset-bottom)); translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
+.toast { padding: 9px 16px; border-radius: var(--r-ui); background: var(--fg); color: var(--bg); font-size: 13.5px; font-weight: 500; box-shadow: var(--shadow-md); animation: pop var(--dur-2) var(--ease-out); &.is-error { background: var(--error); color: #fff; } }
+[data-theme='dark'] .toast.is-error { color: #101113; }
+.leave { opacity: 0; transition: opacity var(--dur-1); }
+
+/* The round button makes room for whatever lies at the bottom. */
+@media (max-width: 720px) { body:has(.dock, .download-dock) py-add-button .round { bottom: calc(84px + var(--below) + env(safe-area-inset-bottom)); } .page:has(py-add-button) { padding-bottom: calc(112px + var(--below) + env(safe-area-inset-bottom)); } }
+
+/* The player lies at the very bottom. Everything else down there moves up by as much. */
+body:has(.player-bar) { --below: calc(var(--bar) + env(safe-area-inset-bottom)); }
+@media (max-width: 720px) { body:has(.player-bar) { --below: 68px; } }
+
+/* Downloads sit in the corner, beside the uploads if there are any. */
+.download-dock { position: fixed; z-index: 20; right: calc(24px + env(safe-area-inset-right)); bottom: calc(24px + var(--below) + env(safe-area-inset-bottom)); width: 360px; }
+body:has(.dock) .download-dock { right: 460px; }
+@media (max-width: 1000px) { body:has(.dock) .download-dock { right: 24px; top: calc(68px + env(safe-area-inset-top)); bottom: auto; } }
+@media (max-width: 720px) {
+  .download-dock, body:has(.dock) .download-dock { left: 8px; right: 8px; width: auto; }
+  .download-dock { bottom: calc(8px + var(--below) + env(safe-area-inset-bottom)); }
+  body:has(.dock) .download-dock { top: calc(103px + env(safe-area-inset-top)); } /* below both lines of the header */
+}
+@media (min-width: 721px) and (max-width: 1000px) and (max-height: 560px) { body:has(.dock) .download-dock { top: auto; bottom: calc(24px + var(--below) + env(safe-area-inset-bottom)); width: min(360px, 100vw - 492px); right: calc(460px + env(safe-area-inset-right)); } }
+/* What lies behind them can be scrolled out from under them. */
+body:has(.download-dock) :is(#main, .sheet) { padding-bottom: calc(180px + var(--below)); }
+body:has(.dock:not(.is-small)) #main { padding-bottom: calc(min(70dvh, 460px) + var(--below)); }
+
+/* Pages of the management */
+.page { width: 100%; max-width: 1080px; margin: 0 auto; padding: 40px 24px calc(96px + var(--below)); > :not(router-outlet) { animation: fade var(--dur-2) var(--ease-out); } }
+/* Beside the side bar everything goes to the right edge. Only very wide screens leave some of it empty. */
+/* A long name wraps or is cut. Nothing ever makes the whole page scroll sideways. */
+.page, .sheet { min-width: 0; overflow-x: clip; }
+.page-head > * { min-width: 0; max-width: 100%; }
+.page h1, .sheet h1, dialog h2 { overflow-wrap: anywhere; }
+.with-side .page { max-width: 2200px; }
+/* Beside the side bar all pages begin at the same edge. */
+@media (min-width: 1000px) { .page { margin: 0; padding-inline: 36px; } }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; min-height: 36px; margin-bottom: 24px; h1 { min-width: 0; } }
+.page-actions { display: flex; align-items: center; gap: 8px; }
+/* A single centred column for signing in and messages. */
+.centre { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; padding: 20px 24px calc(20px + env(safe-area-inset-bottom)); }
+.centre > main { width: 100%; max-width: 380px; margin: auto; padding: 32px 0 12vh; h1 { margin-bottom: 10px; } }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 760 15px/1 var(--font-mono); letter-spacing: -0.045em; color: var(--fg); text-decoration: none; }
+.skip { position: fixed; z-index: 60; top: 8px; left: 8px; translate: 0 -200%; &:focus { translate: 0 0; } }
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.985); } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes pulse { 50% { opacity: 0.45; } }
+
+/* Everything a finger has to hit is at least 40 px large, on a tablet too. */
+@media (max-width: 720px), (pointer: coarse) {
+  :root { --control: 40px; }
+  .input { font-size: 16px !important; } /* smaller text makes iOS zoom in */
+  .btn-icon { width: 40px; min-height: 40px; }
+  .btn-sm { min-height: 40px; min-width: 40px; }
+  .menu [role='menuitem'] { min-height: 44px; }
+  .views[role='group'] { padding: 0; button { width: 40px; height: 40px; } }
+  .brand { min-height: 40px; }
+  input[type='checkbox']:not(.switch)::before { content: ''; display: block; width: 40px; height: 40px; margin: -13px; }
+}
+@media (max-width: 720px) {
+  .page { padding: 24px 16px calc(96px + var(--below)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* From one step of the assistant to the next. Without the shift nothing is lost. */
+::view-transition-group(root) { animation: none; }
+::view-transition-old(root) { display: none; }
+::view-transition-group(step) { animation-duration: 0.26s; }
+::view-transition-old(step), ::view-transition-new(step) { animation-duration: 0.26s; animation-timing-function: var(--ease-out); animation-fill-mode: both; }
+[data-way='on']::view-transition-old(step) { animation-name: step-left; }
+[data-way='on']::view-transition-new(step) { animation-name: step-from-right; }
+[data-way='back']::view-transition-old(step) { animation-name: step-right; }
+[data-way='back']::view-transition-new(step) { animation-name: step-from-left; }
+@keyframes step-left { to { opacity: 0; translate: -24px 0; } }
+@keyframes step-from-right { from { opacity: 0; translate: 24px 0; } }
+@keyframes step-right { to { opacity: 0; translate: 24px 0; } }
+@keyframes step-from-left { from { opacity: 0; translate: -24px 0; } }

@@ -1,0 +1,200 @@
+// Texte der Website, deutsch und englisch. Nur behaupten, was die veröffentlichte Version wirklich kann.
+export const REPO = 'https://github.com/parcelyard/parcelyard';
+
+// null, solange nichts veröffentlicht ist. Danach: { version: '0.1.0', date: '2027-03-01' }
+export const RELEASE = null;
+
+export const SYSTEMS = [
+  { id: 'macos', name: 'macOS', file: (v, a) => `parcelyard-${v}-macos-${a}.tar.gz`, arch: [['arm64', 'Apple Silicon'], ['x86_64', 'Intel']] },
+  { id: 'windows', name: 'Windows', file: (v, a) => `parcelyard-${v}-windows-${a}.zip`, arch: [['x86_64', 'x86-64'], ['arm64', 'ARM']] },
+  { id: 'linux', name: 'Linux', file: (v, a) => `parcelyard-${v}-linux-${a}.tar.gz`, arch: [['x86_64', 'x86-64'], ['arm64', 'ARM']] },
+];
+
+export const T = {
+  de: {
+    title: 'Parcelyard | Dateien vom eigenen Server verschicken',
+    description: 'Parcelyard ist ein quelloffener Dateiversand für den eigenen Server. Datei hochladen, Link verschicken, fertig. Mit fortsetzbaren Uploads, Passwort, Ablauf und eigener Download-Seite.',
+    skip: 'Zum Inhalt',
+    nav: [['#empfaenger', 'Ansehen'], ['#erreichbar', 'Erreichbarkeit'], ['#laden', 'Herunterladen'], ['#fragen', 'Fragen']],
+    menu: 'Hauptmenü',
+    dark: 'Dunkel anzeigen', light: 'Hell anzeigen',
+    h1: ['Dateien verschicken.', 'Vom eigenen Server.'],
+    lead: 'Du lädst eine Datei auf deinen Server und verschickst einen Link. Wer ihn hat, braucht kein Konto.',
+    cta: 'Herunterladen', cta2: 'Quelltext auf GitHub',
+    note: 'Kostenlos und quelloffen. Zurzeit Beta.',
+    demo: {
+      label: 'Beispiel: Eine Datei wandert in 24 Teilen von deinem Server zum Empfänger',
+      from: 'Dein Server', to: 'Empfänger', file: 'Urlaub.mov',
+      cut: 'Verbindung trennen', join: 'Wieder verbinden', again: 'Noch einmal',
+      idle: 'Gleich geht es los.', run: '{n} von 24 Teilen sind da.', off: 'Verbindung weg. {n} von 24 Teilen sind schon da und bleiben es.',
+      done: 'Alle 24 Teile sind da, die Prüfsumme stimmt.',
+      text: 'Bricht die Verbindung ab, geht es beim nächsten Teil weiter. Probier es aus.',
+    },
+    page: {
+      h: 'Das sieht der Empfänger.',
+      text: 'Jede Freigabe bekommt eine eigene Seite mit Titelbild, Beschreibung und Versionen. Sie erkennt, ob jemand am Mac oder an Windows sitzt, und bietet die passende Datei an.',
+      alt: 'Download-Seite mit Titelbild, Beschreibung, Versionsnummer und großem Knopf „Für Mac laden“',
+      cap: 'Bild aus dem Vorgänger, mit Beispieldaten.',
+    },
+    ask: {
+      h: 'Und so sammelst du ein.',
+      text: 'Mit einer Upload-Anfrage schicken dir andere ihre Dateien, zum Beispiel die Fotos von einer Feier. Du legst fest, wie groß und wie viele. Was die anderen geschickt haben, sieht niemand außer dir.',
+      alt: 'Seite einer Upload-Anfrage auf dem Handy mit Knopf „Dateien wählen“ und einer angekommenen Datei',
+    },
+    list: {
+      h: 'Was drin ist.',
+      items: [
+        ['Links mit Regeln', 'Passwort, Ablauf und Höchstzahl der Downloads, für jeden Link einzeln. Jeder lässt sich sofort sperren.'],
+        ['Ganze Ordner', 'Besucher blättern durch Bilder, Videos und Musik, laden einzelne Dateien oder alles als ZIP.'],
+        ['Mehrere Platten', 'Du bestimmst je Datei, wo sie liegt, und verschiebst sie im laufenden Betrieb.'],
+        ['Große Dateien über R2', 'Auf Wunsch liefert Cloudflare R2 aus, mit deinem Konto und einer Kostengrenze, die du setzt.'],
+        ['Kommandozeile', 'Neue Versionen aus einem Skript veröffentlichen, mit einem Schlüssel, der nur seine Freigabe sieht.'],
+        ['Weitere Personen', 'Lade Familie oder Kollegen mit eigenem Bereich ein. Zählungen kommen ohne gespeicherte Besucheradressen aus.'],
+      ],
+    },
+    reach: {
+      h: 'Wie kommen andere hin?',
+      text: 'Der Assistent richtet einen von vier Wegen ein. Bei keinem läuft etwas über uns.',
+      tabs: 'Wege zu deinem Server',
+      rows: ['Das brauchst du', 'Tempo', 'Verwaltung'],
+      ways: [
+        ['cloudflare', 'Eigene Domain', ['Besucher', 'Cloudflare', 'Dein Server'], ['Eine Domain und ein kostenloses Konto bei Cloudflare. Kein offener Port.', 'So schnell wie deine Leitung. Große, viel geladene Dateien gehören in R2.', 'Öffnet sich nur auf Geräten, die du freigegeben hast.']],
+        ['tailscale', 'Ohne Domain', ['Besucher', 'Tailscale', 'Dein Server'], ['Ein kostenloses Konto bei Tailscale, für private Nutzung. Kein offener Port.', 'In unserem Test 10 bis 25 Mbit/s. Für große Dateien R2 dazuschalten.', 'Nur aus deinem eigenen Tailscale-Netz erreichbar.']],
+        ['proxy', 'Eigener Proxy', ['Besucher', 'Dein Proxy', 'Dein Server'], ['Caddy, Traefik oder nginx mit einer Domain. Vorlagen liegen bei.', 'So schnell wie deine Leitung.', 'Nur mit freigegebenem Gerät, nur zu Hause oder mit Passwort und Passkey.']],
+        ['home', 'Nur zu Hause', ['Dein Gerät', 'Heimnetz', 'Dein Server'], ['Nichts weiter. Gut zum Ausprobieren.', 'So schnell wie dein Heimnetz.', 'Von außen gibt es sie nicht.']],
+      ],
+    },
+    safe: {
+      h: 'Wer sieht was?',
+      cols: ['', 'Freigabe', 'Verwaltung'],
+      rows: [
+        ['Fremde ohne Link', 'nein', 'nein'],
+        ['Wer den Link hat', 'ja, nach deinen Regeln', 'nein'],
+        ['Du auf einem freigegebenen Gerät', 'ja', 'ja, nach der Anmeldung'],
+      ],
+      text: 'Ein neues Gerät gibst du mit einem QR-Code frei. Geht es verloren, sperrst du es in der Geräteliste, und es kommt nicht mehr hinein.',
+    },
+    get: {
+      h: 'Herunterladen.',
+      server: 'Der Server',
+      serverText: 'Läuft auf jedem kleinen Rechner mit Docker, auf x86-64 und ARM.',
+      steps: [
+        ['Compose-Datei laden und starten.', 'curl -fsSLO https://parcelyard.dev/compose.yaml\ndocker compose up -d'],
+        ['Einmal-Link holen.', 'docker compose exec parcelyard parcelyard setup'],
+        ['Link im Browser öffnen.', 'Der Assistent fragt, wer hineindarf und wie dein Server erreichbar sein soll.'],
+      ],
+      copy: 'Kopieren', copied: 'Kopiert', copyFail: 'Bitte von Hand kopieren',
+      cli: 'Die Kommandozeile',
+      cliText: 'Ein einzelnes Programm zum Hochladen und Holen. Du brauchst es nur für Skripte.',
+      yours: 'Dein System', version: 'Version', sums: 'Prüfsummen', notes: 'Was ist neu',
+      waitH: 'Die Beta ist noch nicht veröffentlicht.',
+      wait: 'Sobald sie da ist, stehen hier die Befehle für den Server und die Programme für macOS, Windows und Linux.',
+      systems: 'Geplant für',
+    },
+    faq: {
+      h: 'Fragen.',
+      items: [
+        ['Was kostet das?', 'Nichts. Parcelyard ist freie Software unter der AGPL 3.0. Kosten entstehen nur, wenn du selbst etwas dazunimmst, zum Beispiel eine Domain oder mehr als die kostenlosen 10 GB bei Cloudflare R2.'],
+        ['Brauche ich eine Domain?', 'Nein. Ohne Domain bekommst du über Tailscale eine feste Adresse mit https. Sie ist langsamer und endet auf ts.net.'],
+        ['Was heißt Beta?', 'Es kann noch Fehler geben, und zwischen zwei Versionen kann sich etwas ändern. Behalte von wichtigen Dateien eine zweite Kopie, das gilt auch später.'],
+        ['Ersetzt es Nextcloud?', 'Nein. Parcelyard verschickt und sammelt Dateien. Es gleicht keine Ordner mit deinem Rechner ab und hat keinen Kalender.'],
+        ['Schickt es Daten nach Hause?', 'Nein. Es gibt keine Nutzungsstatistik an uns und kein Konto bei uns. Deine Dateien liegen auf deinem Server.'],
+      ],
+    },
+    foot: { made: 'Ein Projekt von TexhFexLabs', imprint: 'Impressum', privacy: 'Datenschutz', license: 'AGPL 3.0', other: 'English' },
+    sample: 'Entwurf mit Beispielversion. Die Dateien gibt es noch nicht.',
+  },
+  en: {
+    title: 'Parcelyard | Send files from your own server',
+    description: 'Parcelyard is open source file sending for your own server. Upload a file, send a link, done. With resumable uploads, passwords, expiry and a download page of your own.',
+    skip: 'Skip to content',
+    nav: [['#empfaenger', 'See it'], ['#erreichbar', 'Reachability'], ['#laden', 'Download'], ['#fragen', 'Questions']],
+    menu: 'Main menu',
+    dark: 'Show dark', light: 'Show light',
+    h1: ['Send files.', 'From your own server.'],
+    lead: 'Upload a file to your server and send a link. Whoever has it needs no account.',
+    cta: 'Download', cta2: 'Source on GitHub',
+    note: 'Free and open source. Currently in beta.',
+    demo: {
+      label: 'Example: a file travels from your server to the recipient in 24 parts',
+      from: 'Your server', to: 'Recipient', file: 'Holiday.mov',
+      cut: 'Cut the connection', join: 'Reconnect', again: 'Once more',
+      idle: 'About to start.', run: '{n} of 24 parts have arrived.', off: 'Connection lost. {n} of 24 parts have arrived and stay there.',
+      done: 'All 24 parts have arrived, the checksum matches.',
+      text: 'If the connection drops, it carries on with the next part. Try it.',
+    },
+    page: {
+      h: 'What the recipient sees.',
+      text: 'Every share gets its own page with a cover, a description and versions. It notices whether someone is on a Mac or on Windows and offers the matching file.',
+      alt: 'Download page with cover, description, version number and a large button to download for Mac',
+      cap: 'Picture from the predecessor with sample data, in German.',
+    },
+    ask: {
+      h: 'And how you collect.',
+      text: 'With an upload request, others send their files to you, such as the photos from a party. You decide how large and how many. Nobody but you sees what the others have sent.',
+      alt: 'Upload request on a phone with a button to choose files and one file that has arrived',
+    },
+    list: {
+      h: 'What is in it.',
+      items: [
+        ['Links with rules', 'Password, expiry and a download limit for each link. Any of them can be revoked at once.'],
+        ['Whole folders', 'Visitors browse pictures, videos and music, and download single files or everything as a ZIP.'],
+        ['Several disks', 'You decide where each file lives and move it while everything keeps running.'],
+        ['Large files via R2', 'If you like, Cloudflare R2 delivers them, with your account and a cost limit you set.'],
+        ['Command line', 'Publish new versions from a script, with a key that only sees its own share.'],
+        ['More people', 'Invite family or colleagues with a space of their own. Counting works without storing visitor addresses.'],
+      ],
+    },
+    reach: {
+      h: 'How do others get there?',
+      text: 'The setup assistant prepares one of four ways. With none of them does anything pass through us.',
+      tabs: 'Ways to your server',
+      rows: ['What you need', 'Speed', 'Administration'],
+      ways: [
+        ['cloudflare', 'Your own domain', ['Visitor', 'Cloudflare', 'Your server'], ['A domain and a free Cloudflare account. No open port.', 'As fast as your line. Large files with many downloads belong in R2.', 'Opens only on devices you have approved.']],
+        ['tailscale', 'Without a domain', ['Visitor', 'Tailscale', 'Your server'], ['A free Tailscale account, for private use. No open port.', '10 to 25 Mbit/s in our test. Add R2 for large files.', 'Reachable only from your own Tailscale network.']],
+        ['proxy', 'Your own proxy', ['Visitor', 'Your proxy', 'Your server'], ['Caddy, Traefik or nginx with a domain. Templates are included.', 'As fast as your line.', 'With an approved device, only at home, or with password and passkey.']],
+        ['home', 'Only at home', ['Your device', 'Home network', 'Your server'], ['Nothing else. Good for trying it out.', 'As fast as your home network.', 'Does not exist from the outside.']],
+      ],
+    },
+    safe: {
+      h: 'Who sees what?',
+      cols: ['', 'Share', 'Administration'],
+      rows: [
+        ['Strangers without a link', 'no', 'no'],
+        ['Anyone with the link', 'yes, by your rules', 'no'],
+        ['You on an approved device', 'yes', 'yes, after signing in'],
+      ],
+      text: 'You approve a new device with a QR code. If it gets lost, block it in the device list and it cannot get in any more.',
+    },
+    get: {
+      h: 'Download.',
+      server: 'The server',
+      serverText: 'Runs on any small machine with Docker, on x86-64 and ARM.',
+      steps: [
+        ['Get the compose file and start it.', 'curl -fsSLO https://parcelyard.dev/compose.yaml\ndocker compose up -d'],
+        ['Get the one-time link.', 'docker compose exec parcelyard parcelyard setup'],
+        ['Open the link in your browser.', 'The assistant asks who may enter and how your server should be reachable.'],
+      ],
+      copy: 'Copy', copied: 'Copied', copyFail: 'Please copy by hand',
+      cli: 'The command line',
+      cliText: 'A single program for uploading and fetching. You only need it for scripts.',
+      yours: 'Your system', version: 'Version', sums: 'Checksums', notes: 'What is new',
+      waitH: 'The beta is not out yet.',
+      wait: 'Once it is, you will find the commands for the server and the programs for macOS, Windows and Linux here.',
+      systems: 'Planned for',
+    },
+    faq: {
+      h: 'Questions.',
+      items: [
+        ['What does it cost?', 'Nothing. Parcelyard is free software under the AGPL 3.0. You only pay for what you add yourself, such as a domain or more than the free 10 GB at Cloudflare R2.'],
+        ['Do I need a domain?', 'No. Without one you get a fixed address with https through Tailscale. It is slower and ends in ts.net.'],
+        ['What does beta mean?', 'There may still be bugs, and things can change between two versions. Keep a second copy of important files, which is good advice later too.'],
+        ['Does it replace Nextcloud?', 'No. Parcelyard sends and collects files. It does not sync folders with your computer and has no calendar.'],
+        ['Does it phone home?', 'No. There are no usage statistics sent to us and no account with us. Your files are on your server.'],
+      ],
+    },
+    foot: { made: 'A project by TexhFexLabs', imprint: 'Imprint (German)', privacy: 'Privacy (German)', license: 'AGPL 3.0', other: 'Deutsch' },
+    sample: 'Draft with a sample version. The files do not exist yet.',
+  },
+};

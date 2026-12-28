@@ -1,0 +1,90 @@
+@let t = i18n.t();
+<dialog #dialog aria-labelledby="viewer-name" (close)="closed.emit()" (keydown)="key($event)">
+  @if (item(); as f) {
+    <header>
+      <div class="title">
+        <h2 id="viewer-name" class="cut" aria-live="polite">{{ f.name }}</h2>
+        <p class="mono cut">
+          @if (items().length > 1) {{{ at() + 1 }} / {{ items().length }} · }{{ i18n.size(f.size) }}@if (facts().width; as w) { · {{ w }} × {{ facts().height }}}@if (facts().lines; as n) { · {{ t.viewer.lines(n) }}}
+        </p>
+      </div>
+      @if (zoom(); as z) {
+        <div class="group zoom">
+          <button type="button" class="btn btn-icon btn-ghost" [attr.aria-label]="t.viewer.zoomOut" (click)="z.zoom(1 / 1.5)"><py-icon name="minus" /></button>
+          <button type="button" class="btn btn-ghost percent" [title]="t.viewer.zoomFit" (click)="z.fit()"><span class="sr">{{ t.viewer.zoomFit }}, </span>{{ z.percent() }} %</button>
+          <button type="button" class="btn btn-icon btn-ghost" [attr.aria-label]="t.viewer.zoomIn" (click)="z.zoom(1.5)"><py-icon name="plus" /></button>
+        </div>
+      }
+      @if (isMarkdown() && text() !== null) {
+        <button type="button" class="btn btn-ghost" (click)="raw.set(!raw())">{{ raw() ? t.viewer.rendered : t.viewer.source }}</button>
+      }
+      <div class="group">
+        <a class="btn btn-icon btn-ghost" [href]="f.download" download [attr.data-name]="f.name" [attr.aria-label]="t.visit.downloadFile(f.name)" [title]="t.files.download"><py-icon name="download" /></a>
+        @if (details()) {
+          <button type="button" class="btn btn-icon btn-ghost" [class.is-on]="panel()" [attr.aria-pressed]="panel()" [attr.aria-label]="t.viewer.details" [title]="t.viewer.details + ' (i)'" (click)="togglePanel()"><py-icon name="info" /></button>
+        }
+        <button type="button" class="btn btn-icon btn-ghost" [attr.aria-label]="t.close" [title]="t.close + ' (Esc)'" (click)="close()"><py-icon name="close" /></button>
+      </div>
+    </header>
+    <div class="body">
+      <div #stage class="stage" tabindex="-1" autofocus [attr.data-kind]="broken() ? '' : kind()" (pointerdown)="down($event)" (pointerup)="up($event)" (pointercancel)="up($event)">
+        @if (broken()) {
+          <div class="none"><py-icon name="file" [size]="40" /><p>{{ foreign() ? t.player.foreign : t.visit.noPreview }}</p><a class="btn btn-outline" [href]="f.download" download [attr.data-name]="f.name">{{ t.files.download }}</a></div>
+        } @else {
+          @switch (kind()) {
+            @case ('image') {
+              @for (s of [src()]; track s) {
+                <py-zoom [src]="s" [alt]="f.name" (swiped)="go($event)" (failed)="broken.set(true)" (sized)="facts.set($event)" />
+              }
+            }
+            @case ('video') {
+              @for (s of [src()]; track s) {
+                <py-video [src]="s" [name]="f.name" [sha]="f.sha" [origin]="origin()" [autoplay]="f.id === start()" [before]="at() > 0" [after]="at() < items().length - 1" (go)="go($event)" (sized)="facts.set($event)" (failed)="broken.set(true)" />
+              }
+            }
+            @case ('audio') {
+              <div class="sound">
+                @if (player.track()?.id === f.id) {
+                  <py-transport />
+                } @else {
+                  <py-icon name="audio" [size]="40" />
+                  <button type="button" class="btn btn-primary" (click)="listen()"><py-icon name="play" [size]="14" [solid]="true" />{{ t.player.play }}</button>
+                }
+              </div>
+            }
+            @case ('pdf') {
+              <iframe [src]="trusted()" [title]="t.visit.previewOf(f.name)"></iframe>
+              <a class="btn btn-outline tab" [href]="src()" target="_blank" rel="noopener"><py-icon name="external" />{{ t.visit.newTab }}</a>
+            }
+            @case ('text') {
+              @if (text() === null) {
+                <p class="wait" role="status">{{ t.viewer.loading }}</p>
+              } @else {
+                @if (isMarkdown() && !raw()) {
+                  <div class="paper" tabindex="0" [attr.aria-label]="t.visit.previewOf(f.name)"><py-markdown [text]="text()!" /></div>
+                } @else {
+                  <py-code [text]="text()!" [language]="language()" [numbers]="!isProse()" [label]="t.visit.previewOf(f.name)" />
+                }
+                @if (truncated()) {
+                  <p class="cutoff">{{ t.visit.truncated }}</p>
+                }
+              }
+            }
+            @default {
+              <div class="none"><py-icon name="file" [size]="40" /><p>{{ foreign() ? t.player.foreign : t.viewer.none }}</p><a class="btn btn-outline" [href]="f.download" download [attr.data-name]="f.name">{{ t.files.download }}</a></div>
+            }
+          }
+        }
+        @if (at() > 0 && !video()) {
+          <button type="button" class="step is-back" [attr.aria-label]="t.viewer.previous" (click)="go(-1)"><py-icon name="left" [size]="22" /></button>
+        }
+        @if (at() < items().length - 1 && !video()) {
+          <button type="button" class="step is-next" [attr.aria-label]="t.viewer.next" (click)="go(1)"><py-icon name="right" [size]="22" /></button>
+        }
+      </div>
+      @if (panel() && details(); as about) {
+        <aside [attr.aria-label]="t.viewer.details"><ng-container [ngTemplateOutlet]="about" [ngTemplateOutletContext]="{ $implicit: f, facts: facts() }" /></aside>
+      }
+    </div>
+  }
+</dialog>

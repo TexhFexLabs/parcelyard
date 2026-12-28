@@ -1,0 +1,115 @@
+@let t = i18n.t();
+<py-dialog #d size="md" [heading]="result() ? t.share.ready : share() ? t.share.newVersion : t.share.newTitle" (closed)="closed.emit()">
+  @if (result(); as r) {
+    <p class="soft">{{ r.kind === 'request' ? t.kinds.texts.request : t.share.readyText }}</p>
+    <div class="code link"><code>{{ r.url }}</code><button type="button" class="btn btn-icon btn-ghost" [attr.aria-label]="t.ways.qrOf(r.name)" [title]="t.ways.qr" (click)="qr.set(true)"><py-icon name="qr" /></button><py-copy [text]="r.url" /></div>
+    @if (qr()) {
+      <py-qr-dialog [url]="r.url" [name]="r.name" (closed)="qr.set(false)" />
+    }
+    @if (rules.password()) {
+      <p class="label secret">{{ t.share.password }}</p>
+      <div class="code"><code>{{ rules.password() }}</code><py-copy [text]="rules.password()!" /></div>
+      <p class="hint">{{ t.share.passwordSend }}</p>
+    }
+  } @else {
+    <form id="share-form" (ngSubmit)="submit()">
+      @if (!share() && !fileIds().length) {
+        <fieldset class="kinds">
+          <legend class="sr">{{ t.kinds.title }}</legend>
+          <div class="row">
+            @for (k of kinds; track k) {
+              <label [class.is-on]="kind() === k"><input class="sr" type="radio" name="kind" [value]="k" [checked]="kind() === k" (change)="kind.set(k)" />{{ t.kinds.names[k] }}</label>
+            }
+          </div>
+          <p class="hint">{{ t.kinds.texts[kind()] }}</p>
+        </fieldset>
+      }
+      <div class="top">
+        @if (!share()) {
+          <label class="field"><span class="label">{{ t.share.name }}</span><input class="input" name="name" autocomplete="off" required maxlength="200" [(ngModel)]="name" /></label>
+        }
+        @if (kind() === 'files') {
+          <label class="field version"><span class="label">{{ t.share.versionLabel }}</span><input class="input mono" name="label" autocomplete="off" placeholder="1.0" maxlength="60" [(ngModel)]="label" /></label>
+        }
+      </div>
+
+      @if (kind() === 'files') {
+        <fieldset class="field">
+          <legend class="label">{{ t.share.files }}</legend>
+          @if (files().length) {
+            <ul class="files">
+              @for (f of files(); track f.id) {
+                <li>
+                  <span class="cut">{{ f.name }}</span>
+                  <small class="mono">{{ i18n.size(f.size) }}</small>
+                  <select class="input" [attr.aria-label]="t.share.platform(f.name)" [value]="f.platform" (change)="setPlatform(f, $any($event.target).value)">
+                    @for (p of systems; track p) {
+                      <option [value]="p" [selected]="p === f.platform">{{ t.share.platforms[p] }}</option>
+                    }
+                  </select>
+                  <button type="button" class="btn btn-icon btn-ghost" [attr.aria-label]="t.share.removeItem(f.name)" (click)="toggle(f)"><py-icon name="close" [size]="14" /></button>
+                </li>
+              }
+            </ul>
+          } @else if (!picking()) {
+            <p class="hint">{{ t.share.noFiles }}</p>
+          }
+          @if (picking()) {
+            <py-picker [chosen]="chosen()" (toggled)="toggle($event)" />
+          } @else {
+            <button type="button" class="btn btn-ghost btn-sm add" (click)="picking.set(true)"><py-icon name="plus" [size]="14" />{{ t.share.addFiles }}</button>
+          }
+        </fieldset>
+
+      } @else {
+        <fieldset class="field">
+          <legend class="label">{{ kind() === 'request' ? t.kinds.target : t.kinds.folder }}</legend>
+          @if (choosing()) {
+            <py-picker [foldersOnly]="true" (folder)="folder.set($event)" (opened)="folderName.set($event)" />
+            <p class="hint" aria-live="polite">{{ folder() ? t.kinds.chosen(folderName()) : t.kinds.chooseFolder }}</p>
+          } @else {
+            <p class="with-button here"><py-icon name="folder" /><b class="cut">{{ folderName() }}</b><button type="button" class="btn btn-ghost btn-sm" (click)="choosing.set(true)">{{ t.kinds.change }}</button></p>
+            @if (kind() === 'folder') {
+              <p class="hint">{{ t.kinds.everything }}</p>
+            }
+          }
+          @if (kind() === 'request') {
+            <p class="hint">{{ t.kinds.limitsUsual }}</p>
+          }
+        </fieldset>
+      }
+
+      @if (kind() === 'files' && (share() || label())) {
+        <label class="field"><span class="label">{{ t.share.notes }} <small>{{ t.optional }}</small></span><textarea class="input" name="notes" [(ngModel)]="notes"></textarea></label>
+      }
+
+      @if (!share()) {
+        <fieldset class="rules">
+          <legend class="label">{{ t.share.access }}</legend>
+          <p class="hint">{{ t.share.accessText }}</p>
+          <py-link-rules [form]="rules" [request]="kind() === 'request'" />
+        </fieldset>
+        @if (kind() !== 'request' && session.admin()) {
+          <fieldset class="rules">
+            <legend class="label">{{ t.storage.title }}</legend>
+            <py-storage-choice class="keep" [compact]="true" [direct]="true" [value]="storage()" [sizes]="sizes()" [inherits]="store.fallback()" [problem]="problem()" (chosen)="storage.set($event)" />
+          </fieldset>
+        }
+      }
+      <div role="alert">
+        @if (error()) {
+          <p class="note" data-tone="error">{{ error() }}</p>
+        }
+      </div>
+    </form>
+  }
+  <ng-container actions>
+    @if (result(); as r) {
+      <a class="btn btn-ghost" [routerLink]="['/admin/shares', r.id]" (click)="d.close()">{{ t.share.open }}</a>
+      <a class="btn btn-primary" [href]="r.url" target="_blank" rel="noopener">{{ t.share.visit }}<py-icon name="external" [size]="14" /></a>
+    } @else {
+      <button type="button" class="btn btn-ghost" (click)="d.close()">{{ t.cancel }}</button>
+      <button form="share-form" class="btn btn-primary" [disabled]="busy() || !complete()">{{ share() ? t.share.publishVersion : t.share.publish }}</button>
+    }
+  </ng-container>
+</py-dialog>

@@ -1,0 +1,48 @@
+dialog {
+  width: min(100vw - 32px, 440px);
+  max-width: none;
+  max-height: min(100dvh - 32px, 860px);
+  margin: auto;
+  padding: 0;
+  border: var(--box-border);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--fg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  &.md { width: min(100vw - 32px, 600px); }
+  &.xl { width: min(100vw - 32px, 1000px); }
+  &[open] { display: flex; flex-direction: column; animation: pop var(--dur-2) var(--ease-out); }
+  &::backdrop { background: var(--overlay); animation: fade var(--dur-2) var(--ease-out); }
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 16px 0 24px;
+  h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+.body { padding: 14px 24px 24px; overflow-y: auto; overscroll-behavior: contain; }
+footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--rule);
+  &:empty, &:not(:has(*)) { display: none; }
+}
+@media (max-width: 600px) {
+  dialog, dialog.md, dialog.xl {
+    width: 100vw;
+    max-height: min(100dvh - 32px - env(safe-area-inset-top) - var(--keyboard, 0px), 860px);
+    margin: auto 0 var(--keyboard, 0px);
+    border-radius: 14px 14px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    &[open] { animation-name: rise; }
+  }
+  header { padding: 14px 12px 0 20px; }
+  .body { padding-inline: 20px; }
+  footer { padding-inline: 20px; }
+}

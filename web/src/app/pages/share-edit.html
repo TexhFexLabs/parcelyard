@@ -1,0 +1,127 @@
+@let t = i18n.t();
+@if (share(); as s) {
+  <div class="page-head">
+    <div class="title">
+      <a class="back plain" routerLink="/admin/shares">{{ t.shares.title }}</a>
+      <h1>{{ s.name }}</h1>
+    </div>
+    <div class="page-actions">
+      <span class="state" [attr.data-state]="s.status">{{ t.shares.status[s.status] }}</span>
+      <a class="btn btn-outline" [href]="s.url" target="_blank" rel="noopener">{{ t.share.visit }}<py-icon name="external" [size]="14" /></a>
+    </div>
+  </div>
+
+  <div class="room"><div class="columns">
+    <div class="main">
+      <section class="box" aria-labelledby="h-links"><py-share-links [share]="s" (changed)="take($event)" /></section>
+      @if (s.kind !== 'files') {
+        <section class="box" aria-labelledby="h-folder"><py-share-folder [share]="s" (changed)="take($event)" /></section>
+      } @else {
+        <section class="box" aria-labelledby="h-versions">
+          <header>
+            <h2 id="h-versions">{{ t.share.versions }}</h2>
+            <button type="button" class="btn btn-primary btn-sm" (click)="adding.set(true)"><py-icon name="plus" [size]="14" />{{ t.share.newVersion }}</button>
+          </header>
+          @for (v of s.versions; track v.id; let first = $first) {
+            <article>
+              <div class="vhead">
+                <h3 class="cut" [title]="v.label">{{ v.label || t.share.unnamed }}</h3>
+                @if (first && s.versionCount > 1) {
+                  <span class="tag">{{ t.share.current }}</span>
+                }
+                <span class="soft when">{{ i18n.date(v.createdAt) }}</span>
+                <py-menu [label]="t.files.menu(v.label || t.share.unnamed)">
+                  <button type="button" role="menuitem" (click)="edit(v)">{{ t.share.editVersion }}</button>
+                  <button type="button" role="menuitem" class="danger" (click)="removeVersion(v)">{{ t.share.removeVersion }}</button>
+                </py-menu>
+              </div>
+              @if (v.notes) {
+                <p class="soft lines notes">{{ v.notes }}</p>
+              }
+              <ul>
+                @for (it of v.items; track it.id) {
+                  <li>
+                    <span class="file"><span class="cut">{{ it.name }}</span><small class="soft facts"><span>{{ i18n.size(it.size) }}</span>@if (session.admin()) {<button type="button" [attr.aria-label]="t.storage.change(it.name)" (click)="storing.set(it)"><py-place [place]="it.storage" /></button>}</small></span>
+                    <select class="input" [attr.aria-label]="t.share.platform(it.name)" (change)="setPlatform(it.id, $any($event.target).value)">
+                      @for (p of systems; track p) {
+                        <option [value]="p" [selected]="p === it.platform">{{ t.share.platforms[p] }}</option>
+                      }
+                    </select>
+                    <button type="button" class="btn btn-icon btn-ghost" [attr.aria-label]="t.share.removeItem(it.name)" (click)="removeItem(it.id)"><py-icon name="close" [size]="14" /></button>
+                  </li>
+                }
+              </ul>
+            </article>
+          } @empty {
+            <p class="soft none">{{ t.share.noVersions }}</p>
+          }
+        </section>
+      }
+
+      <section class="box" aria-labelledby="h-page"><py-share-look [share]="s" (changedShare)="take($event)" /></section>
+    </div>
+
+    <aside>
+      <section class="box pad" aria-labelledby="h-numbers">
+        <h2 id="h-numbers">{{ t.share.numbers }}</h2>
+        <dl [class.is-low]="!some()">
+          @if (s.kind !== 'request') {
+            <div><dt>{{ t.stats.downloads }}</dt><dd class="mono">{{ i18n.number(sums().downloads) }}</dd></div>
+          }
+          <div><dt>{{ t.stats.views }}</dt><dd class="mono">{{ i18n.number(sums().views) }}</dd></div>
+        </dl>
+        @if (!stats()) {
+          <py-loading class="soon" />
+        } @else if (!some()) {
+          <p class="hint">{{ t.stats.none }}</p>
+        } @else if (s.kind !== 'request') {
+          <py-chart [bars]="bars()" [height]="72" [label]="t.stats.perDay" />
+        }
+        @if (some()) {
+          <div class="sums">
+            @if (s.links.length > 1) {
+              <py-sum-list [heading]="t.sums.links" [rows]="perLink()" [by]="by()" />
+            }
+            <py-sum-list [heading]="t.sums.countries" [rows]="perCountry()" [by]="by()" />
+            <py-sum-list [heading]="t.sums.devices" [rows]="perDevice()" [by]="by()" />
+          </div>
+        }
+      </section>
+      @if (s.kind !== 'request' && session.admin()) {
+        <section class="box pad" aria-labelledby="h-storage">
+          <h2 id="h-storage">{{ t.storage.title }}</h2>
+          @if (store.enabled() && sizes().length) {
+            <py-route [from]="{ name: t.storage.server, icon: 'disk' }" [to]="{ name: 'Cloudflare', icon: 'cloud' }" [level]="travel().level" [flow]="travel().flow" />
+          }
+          <py-storage-choice [compact]="true" [value]="s.storage" [sizes]="sizes()" [inherits]="store.fallback()" [problem]="problem()" (chosen)="setStorage($event)" />
+        </section>
+      }
+      <section class="box pad switches">
+        <label><span><b>{{ s.links.length > 1 ? t.ways.lockAll : t.share.lock }}</b><small>{{ t.share.lockText }}</small></span><input type="checkbox" role="switch" class="switch" [checked]="s.locked" [disabled]="busy()" (change)="setLocked(!s.locked)" /></label>
+      </section>
+      <button type="button" class="btn btn-danger btn-block" (click)="remove()">{{ t.share.remove }}</button>
+    </aside>
+  </div></div>
+
+  @if (storing(); as it) {
+    <py-storage-dialog [files]="[{ id: it.fileId, name: it.name, size: it.size, storage: it.storage }]" [inherits]="s.storage" (closed)="storing.set(null); refresh()" />
+  }
+  @if (adding()) {
+    <py-share-dialog [share]="s" (closed)="adding.set(false)" (saved)="take($event)" />
+  }
+  @if (editing()) {
+    <py-dialog #d [heading]="t.share.editVersion" (closed)="editing.set(null)">
+      <form id="version-form" (ngSubmit)="saveVersion(d)">
+        <label class="field"><span class="label">{{ t.share.versionLabel }}</span><input class="input mono" name="label" autocomplete="off" maxlength="60" [(ngModel)]="label" /></label>
+        <label class="field"><span class="label">{{ t.share.notes }}</span><textarea class="input" name="notes" [(ngModel)]="notes"></textarea></label>
+      </form>
+      <ng-container actions>
+        <button type="button" class="btn btn-ghost" (click)="d.close()">{{ t.cancel }}</button>
+        <button form="version-form" class="btn btn-primary" [disabled]="busy()">{{ t.save }}</button>
+      </ng-container>
+    </py-dialog>
+  }
+} @else {
+  <div class="page-head"><a class="back plain" routerLink="/admin/shares">{{ t.shares.title }}</a></div>
+  <section class="box"><py-loading /></section>
+}

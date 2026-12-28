@@ -1,0 +1,105 @@
+.where { flex: 1; min-width: 0; h1 { overflow-wrap: anywhere; } }
+.trail { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 0 0 2px -5px; font-size: 13px; color: var(--fg-3); a { max-width: 100%; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; color: var(--fg-2); &:hover { color: var(--fg); } } }
+.is-target { background: var(--accent-glow) !important; box-shadow: inset 0 0 0 1px var(--accent); }
+.left { margin-bottom: 20px; padding: 18px 20px 8px; h2 { font-size: 14px; } p { font-size: 13px; }
+  li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--rule); }
+  ul { margin-top: 12px; } .cut { flex: 1; font-weight: 500; } small { font-size: 12px; color: var(--fg-2); } }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 52px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--rule); }
+.count { display: flex; flex: 1; align-items: center; gap: 16px; font-weight: 550; font-size: 13.5px; white-space: nowrap; cursor: pointer; }
+.bulk { display: flex; align-items: center; gap: 4px; }
+.info { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--rule); font-size: 12px; color: var(--fg-2); p { flex: 1; white-space: nowrap; } }
+.by select { appearance: none; min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-ui); background: none; font: 600 12px/1 var(--font-mono); color: var(--fg-2); text-align: right; text-align-last: right; cursor: pointer; &:hover { background: var(--fill); color: var(--fg); } option { background: var(--bg-float); color: var(--fg); } }
+.is-old { opacity: 0.6; transition: opacity var(--dur-2) 0.15s; }
+.further { padding: 14px; border-top: 1px solid var(--rule); text-align: center; }
+
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th { height: 36px; vertical-align: middle; font-size: 12px; font-weight: 500; text-align: left; color: var(--fg-3); button { display: inline-flex; align-items: center; gap: 5px; height: 26px; font-weight: inherit; border-radius: 4px; transition: color var(--dur-1); &:hover { color: var(--fg); } } }
+th[aria-sort] { color: var(--fg); py-icon { color: var(--accent-ink); } }
+td { height: var(--row); padding: 0; font-size: 13.5px; }
+/* The line is a shadow, so that every row is exactly as high as the list reckons. */
+/* On the cells, because Safari draws none on a row. */
+tbody td { box-shadow: inset 0 1px 0 var(--rule); }
+tbody tr:hover { background-color: var(--hover); }
+tbody tr.is-on { background-color: var(--fill); }
+tbody tr.gap { background: none; td { height: auto; box-shadow: none; } }
+tbody tr:last-child td:first-child { border-bottom-left-radius: var(--r-box); }
+tbody tr:last-child td:last-child { border-bottom-right-radius: var(--r-box); }
+.is-flash { animation: flash 2.4s var(--ease-out); }
+@keyframes flash { 0%, 35% { background-color: var(--accent-glow); } }
+.pick { width: 48px; padding-left: 16px; input { display: block; } }
+.cell { display: flex; align-items: center; gap: 12px; height: var(--row); padding-right: 16px; font-weight: 500; > .tag { flex: none; } }
+.mini { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 5px; overflow: hidden; color: var(--fg-3); }
+
+/* Safari only shortens text over several lines inside of a span, not in the button itself. */
+.what > .open { display: block; max-width: 100%; }
+.what { flex: 1; min-width: min(45%, 180px); .cut { display: block; max-width: 100%; } a:not(.from):hover, .open:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; } small, .from { width: fit-content; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--fg-3); } .from:hover { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; } }
+.tags { display: flex; flex: 0 1 auto; align-items: center; gap: 12px; min-width: 0; max-width: 42%; overflow: hidden; small { font-size: 11px; color: var(--fg-3); } py-tag { max-width: 110px; } }
+.num, .date { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.under { display: none; }
+.place { width: 150px; font-size: 13px; color: var(--fg-2); button { display: block; max-width: 100%; padding: 4px 0; font-size: 13px; line-height: 1.35; &:hover { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; } } }
+th.place { font-size: 12px; color: var(--fg-3); }
+.disk { display: block; font-size: 12px; }
+.going { position: relative; display: block; width: 100px; max-width: 100%; height: 2px; margin: 3px 0 -5px; /* all rows have the same height */ border-radius: 2px; background: var(--fill); overflow: hidden;
+  i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transition: scale 1.8s linear; }
+  @media (prefers-reduced-motion: no-preference) { &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, transparent, color-mix(in oklab, var(--accent) 55%, transparent), transparent) 0 0 / 40% 100% no-repeat; animation: glide 1.8s ease-in-out infinite; } } }
+@keyframes glide { from { translate: -40% 0; } to { translate: 100% 0; } }
+.num { width: 104px; text-align: right; }
+th.num { text-align: right; }
+.date { width: 158px; padding-left: 32px; }
+.act { width: 56px; padding-right: 12px; text-align: right; }
+.empty { padding-block: 72px; }
+
+.tiles { padding: 16px; }
+.places { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-bottom: 16px;
+  li { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 4px 0 12px; border: 1px solid var(--rule); border-radius: var(--r-ui); transition: border-color var(--dur-1), background-color var(--dur-1); &:hover { border-color: var(--rule-2); background: var(--hover); } &.is-on { background: var(--fill); border-color: var(--rule-2); } > py-icon { color: var(--fg-3); } }
+  a { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; } b { display: block; font-weight: 550; } small { display: block; font-size: 11.5px; color: var(--fg-3); } }
+.grid { display: grid; column-gap: 12px;
+  li { position: relative; display: flex; flex-direction: column; height: calc(var(--tile) - 12px); margin-bottom: 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg-2); overflow: hidden; transition: border-color var(--dur-1); &:hover { border-color: var(--rule-2); } &.is-on { border-color: var(--accent); background: var(--fill); }
+    > input { position: absolute; top: 9px; left: 9px; background-color: color-mix(in oklab, var(--bg-float) 85%, transparent); opacity: 0; transition: opacity var(--dur-1); &:checked { background-color: var(--accent); } &:checked, &:focus-visible { opacity: 1; } }
+    &:hover > input { opacity: 1; } }
+  .face { flex: 1; min-height: 0; width: 100%; background: var(--bg-3); &:focus-visible { outline-offset: -2px; } py-thumb { width: 100%; height: 100%; } }
+  .foot { display: flex; align-items: center; flex: none; height: 54px; padding: 0 2px 0 12px; border-top: 1px solid var(--rule); }
+  b { font-size: 12.5px; font-weight: 550; line-height: 1.4; } small { display: flex; align-items: center; gap: 7px; width: auto; font-size: 11px; i { flex: none; width: 8px; height: 8px; border-radius: 3px; background: var(--tag); } } }
+.tiles:has(li.is-on) .grid li > input { opacity: 1; }
+
+.ghost { position: fixed; top: -100px; left: 0; max-width: 260px; padding: 7px 12px; border-radius: var(--r-ui); background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; &:empty { display: none; } }
+.drop { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 20px; background: var(--overlay); pointer-events: none; animation: fade var(--dur-1); }
+.drop p { display: grid; place-content: center; justify-items: center; gap: 14px; width: 100%; height: 100%; border: 2px dashed var(--accent); border-radius: 14px; background: color-mix(in oklab, var(--bg) 82%, transparent); font: 700 19px/1.3 var(--font-mono); letter-spacing: -0.035em; py-icon { color: var(--accent); } }
+
+@media (max-width: 1180px) { .what { min-width: 40%; } .date, th.date { width: 128px; padding-left: 20px; } .place { width: 116px; } }
+@media (max-width: 720px) {
+  .page-head { align-items: flex-end; }
+  .date, th.date, .place, th.place { display: none; }
+  .under { display: block; font-size: 12px; font-weight: 400; line-height: 1.35; }
+  .tools { padding: 0 8px 0 14px; }
+  .bulk { order: 3; flex: 0 0 100%; overflow-x: auto; margin: 0 -8px 0 -14px; padding: 0 8px 8px; scrollbar-width: none; .btn { flex: none; } }
+  .info { padding: 0 6px 0 14px; }
+  .num { width: 78px; font-size: 12px; }
+  .cell { gap: 10px; padding-right: 6px; > .tag, .tags { display: none; } }
+  .mini { width: 38px; height: 38px; }
+  .what > .open { display: block; width: 100%; }
+  .what > .open > span, .what > a:not(.from) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  .what:has(.from, small, .under) > .open > span, .what:has(small) > a:not(.from) { -webkit-line-clamp: 1; }
+  .pick { width: 42px; padding-left: 14px; }
+  .act { padding-right: 6px; width: 50px; }
+  thead { visibility: collapse; } /* its widths still count */
+  .left li { flex-wrap: wrap; padding: 10px 0; .cut { flex: 1 0 calc(100% - 90px); } }
+  .tiles { padding: 12px; }
+  .places { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); li { padding-left: 10px; gap: 8px; } > li > py-icon { display: none; } }
+  .grid li > input { opacity: 1; }
+}
+
+/* Who can only look has nothing to tick. */
+table.is-fixed .pick { width: 16px; padding: 0; }
+
+/* For fingers: the whole cell opens a file, and what is small gets room around it. */
+@media (max-width: 720px), (pointer: coarse) {
+  .trail a { min-width: 40px; margin-block: -7px; padding-block: 9px; text-align: center; }
+  .by select { min-height: 40px; }
+  th button { height: 40px; }
+  .cell { position: relative; }
+  .what > .open::after, .what > a:not(.from)::after { content: ''; position: absolute; inset: 0; }
+  .from { position: relative; z-index: 1; }
+  td.place { position: relative; button::after { content: ''; position: absolute; inset: 0; } }
+}

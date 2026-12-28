@@ -1,0 +1,56 @@
+# Parcelyard on one machine: ./install.sh, or docker compose up -d --build
+# How it is reached from outside is chosen in the browser. What stands here goes into .env, all of it is optional.
+name: parcelyard
+
+services:
+  parcelyard:
+    image: ${PARCELYARD_IMAGE:-parcelyard:latest}
+    build: .
+    restart: unless-stopped
+    environment:
+      PARCELYARD_PORT: ${PARCELYARD_PORT:-8080}
+      # The address of this machine in your network, for links in the terminal. install.sh writes it down.
+      PARCELYARD_HOST: ${PARCELYARD_HOST:-}
+      # Names of the disks in the web interface. /data is the main one and also holds the database.
+      # Further ones also need a line under volumes, see docs/setup.md.
+      PARCELYARD_MAIN_NAME: ${PARCELYARD_MAIN_NAME:-server}
+      PARCELYARD_VOLUMES: ${PARCELYARD_VOLUMES:-}
+      # Empty: whatever is chosen in the settings.
+      PARCELYARD_RESERVE_GB: ${PARCELYARD_RESERVE_GB:-}
+      PARCELYARD_UPLOAD_DAYS: ${PARCELYARD_UPLOAD_DAYS:-}
+      PARCELYARD_R2_ENDPOINT: ${PARCELYARD_R2_ENDPOINT:-}
+      PARCELYARD_R2_BUCKET: ${PARCELYARD_R2_BUCKET:-}
+      PARCELYARD_R2_KEY_ID: ${PARCELYARD_R2_KEY_ID:-}
+      PARCELYARD_R2_SECRET: ${PARCELYARD_R2_SECRET:-}
+      PARCELYARD_R2_MAX_GB: ${PARCELYARD_R2_MAX_GB:-}
+      PARCELYARD_R2_MIN_MB: ${PARCELYARD_R2_MIN_MB:-}
+      PARCELYARD_R2_MAX_READS: ${PARCELYARD_R2_MAX_READS:-}
+      PARCELYARD_R2_MAX_WRITES: ${PARCELYARD_R2_MAX_WRITES:-}
+      PARCELYARD_ACCESS_TEAM: ${PARCELYARD_ACCESS_TEAM:-}
+      PARCELYARD_ACCESS_AUD: ${PARCELYARD_ACCESS_AUD:-}
+      PARCELYARD_HEALTH: ${PARCELYARD_HEALTH:-}
+      GOMEMLIMIT: 400MiB
+      TZ: ${TZ:-UTC}
+    volumes:
+      # A folder instead has to belong to the user 65532 and have the mode 700.
+      - ${PARCELYARD_DATA_DIR:-data}:/data
+    ports:
+      # For your own network, without https. Never forward this port from your router. Parcelyard refuses strangers here as
+      # far as it can tell them apart, but Docker sometimes makes them look like neighbours: always through IPv6, that is
+      # why there is an IPv4 address here, and on some systems (rootless, Docker Desktop) for everybody.
+      - ${PARCELYARD_BIND:-0.0.0.0}:${PARCELYARD_PORT:-8080}:8080
+      # For a proxy on this machine. Closed unless that way is chosen, and only the proxy knows the secret.
+      - 127.0.0.1:${PARCELYARD_PROXY_PORT:-8081}:8081
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 300
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+volumes:
+  data:

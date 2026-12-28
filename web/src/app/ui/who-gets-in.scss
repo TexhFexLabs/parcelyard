@@ -1,0 +1,27 @@
+:host { display: block; padding: 20px; border: var(--box-border); border-radius: var(--r-box); background: var(--bg-2); box-shadow: var(--box-shadow); }
+h2 { font-size: 15px; }
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 14px 0 6px; padding: 3px; border: 1px solid var(--rule-2); border-radius: 8px;
+  label { display: grid; place-items: center; min-height: 38px; padding: 4px 8px; border-radius: 5px; font-size: 13px; line-height: 1.25; color: var(--fg-2); text-align: center; cursor: pointer; &:hover { color: var(--fg); } &:has(:checked) { background: var(--fill); color: var(--fg); font-weight: 600; } &:has(:focus-visible) { outline: 2px solid var(--accent); } }
+  input { position: absolute; opacity: 0; pointer-events: none; } }
+.way { padding-top: 18px; }
+.way + .way { margin-top: 16px; border-top: 1px solid var(--rule); }
+.row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 40px minmax(0, 1fr) 44px; align-items: center; }
+.stop, .gate { display: grid; place-items: center; border: 1.5px solid var(--rule-2); }
+.stop { width: 44px; height: 44px; border-radius: var(--r-box); }
+.gate { width: 40px; height: 40px; border-radius: 50%; background: var(--bg-2); }
+.is-pass .gate { border-color: var(--good); color: var(--good); }
+.is-ask .gate { border-color: var(--warn); color: var(--warn); }
+.is-stop .gate { border-color: var(--error); color: var(--error); }
+.is-pass .stop:last-child, .is-ask .stop:last-child { background: color-mix(in oklab, var(--accent) 30%, transparent); border-color: var(--accent); }
+.is-stop .stop:last-child { border-style: dashed; color: var(--fg-3); }
+.lane { position: relative; height: 44px; overflow: hidden; &::before { content: ''; position: absolute; inset: 21.5px 6px auto; height: 1px; background: repeating-linear-gradient(to right, var(--rule-2) 0 4px, transparent 4px 9px); } span { position: absolute; inset: 0; translate: 40% 0; } i { position: absolute; top: 17.5px; left: 0; width: 9px; height: 9px; border-radius: 2.5px; background: var(--accent); } }
+.is-stop .after span { opacity: 0; }
+.way p { min-height: 40px; margin-top: 10px; font-size: 13.5px; line-height: 1.45; b { font-weight: 600; } span { color: var(--fg-2); } }
+@media (prefers-reduced-motion: no-preference) {
+  .lane span { animation: enter 2.4s linear infinite; }
+  .before span { animation-name: come; }
+  .is-stop .before span { animation-name: bounce; }
+}
+@keyframes come { 0% { translate: -9px 0; } 42%, 100% { translate: 100% 0; } }
+@keyframes enter { 0%, 52% { translate: -9px 0; } 94%, 100% { translate: 100% 0; } }
+@keyframes bounce { 0% { translate: -9px 0; opacity: 1; } 42% { translate: calc(100% - 11px) 0; opacity: 1; } 58% { translate: calc(100% - 26px) 0; opacity: 1; } 78%, 100% { translate: calc(100% - 26px) 0; opacity: 0; } }

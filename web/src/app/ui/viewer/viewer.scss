@@ -1,0 +1,40 @@
+dialog {
+  width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--fg); overflow: hidden;
+  &[open] { display: flex; flex-direction: column; animation: fade var(--dur-2) var(--ease-out); }
+}
+header { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: calc(6px + env(safe-area-inset-top)) 12px 6px 20px; border-bottom: 1px solid var(--rule); background: var(--bg-2); }
+.title { flex: 1; min-width: 0; h2 { font-size: 14px; line-height: 1.35; } p { font-size: 11.5px; line-height: 1.4; color: var(--fg-3); } }
+.group { display: flex; align-items: center; gap: 2px; }
+.percent { min-width: 62px; padding: 0 4px; font-variant-numeric: tabular-nums; font-size: 11.5px; }
+.is-on { background: var(--fill); color: var(--accent-ink); }
+.body { display: flex; flex: 1; min-height: 0; }
+.stage { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); flex: 1; min-width: 0; background: var(--bg-3); touch-action: pan-y pinch-zoom; outline: none; }
+.stage[data-kind='text'] { grid-template-rows: minmax(0, 1fr) auto; }
+iframe { width: 100%; height: 100%; border: 0; }
+.tab { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); background: var(--bg-float); box-shadow: var(--shadow-md); }
+.sound { display: grid; align-content: center; justify-items: center; gap: 18px; padding: 24px; > py-icon { color: var(--fg-3); } py-transport { width: min(560px, 100%); } }
+.none { display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; color: var(--fg-2); p { max-width: 46ch; text-wrap: pretty; } > py-icon { color: var(--fg-3); } }
+.wait { place-self: center; color: var(--fg-3); animation: fade 0.4s 0.3s both; }
+.paper { overflow-y: auto; overscroll-behavior: contain; background: var(--bg-2); outline-offset: -2px; py-markdown { max-width: 76ch; margin: 0 auto; padding: 40px 72px 80px; } }
+.cutoff { padding: 9px 20px; border-top: 1px solid var(--rule); background: var(--bg-2); font-size: 12.5px; color: var(--fg-2); }
+.step {
+  position: absolute; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; border: var(--box-border); border-radius: 50%;
+  background: color-mix(in oklab, var(--bg-float) 88%, transparent); color: var(--fg-2); box-shadow: var(--shadow-md); transition: color var(--dur-1), scale var(--dur-1), opacity var(--dur-1);
+  &:hover { color: var(--accent-ink); } &:active { scale: 0.94; }
+  &.is-back { left: 14px; } &.is-next { right: 14px; }
+}
+aside { flex: none; width: 340px; overflow-y: auto; overscroll-behavior: contain; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); border-left: 1px solid var(--rule); background: var(--bg-2); animation: fade var(--dur-2); }
+/* Beside text the arrows would cover it, so they move to the lower corner. */
+.stage[data-kind='text'], .stage[data-kind='pdf'] { .step { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); margin: 0; } .step.is-back { left: auto; right: 72px; } .step.is-next { right: 20px; } }
+.stage[data-kind='pdf'] { .step.is-back { left: 16px; right: auto; } .step.is-next { left: 68px; right: auto; } }
+@media (max-width: 720px) {
+  header { flex-wrap: wrap; gap: 0 4px; padding-left: 14px; padding-right: 6px; }
+  .zoom { display: none; }
+  .body { flex-direction: column; }
+  aside { width: auto; height: 46dvh; border-left: 0; border-top: 1px solid var(--rule); animation: rise var(--dur-3) var(--ease-out); }
+  .paper py-markdown { padding: 24px 18px 88px; }
+  .stage[data-kind='image'], .stage[data-kind='audio'] { .step { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); margin: 0; } }
+}
+
+/* Lying on its side, the phone has the camera beside the picture. */
+@media (orientation: landscape) { dialog { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); } }

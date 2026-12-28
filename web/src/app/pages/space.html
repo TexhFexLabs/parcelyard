@@ -1,0 +1,137 @@
+@let t = i18n.t().space;
+<div class="page-head"><h1>{{ t.title }}</h1></div>
+@if (error()) {
+  <p class="note trouble" data-tone="error" role="alert">{{ error() }}</p>
+}
+@if (data(); as s) {
+  @if (t.healthNotes[s.health.state]; as note) {
+    <p class="note trouble" [attr.data-tone]="s.health.state === 'old' || s.health.state === 'broken' ? 'warn' : null">{{ note }}@if (s.health.state === 'old') { {{ t.healthAt(ago(s.health.at)) }}.}</p>
+  }
+  <div class="disks" [attr.aria-label]="t.disks" role="group">
+    @for (d of s.disks; track d.name) {
+      <section class="box disk" [attr.aria-label]="d.name">
+        <header>
+          <div class="name"><h2>{{ d.name }}</h2>@if (d.health?.model) {<small class="cut">{{ d.health!.model }}</small>}</div>
+          @if (d.default) {
+            <span class="tag is-default">{{ t.isDefault }}</span>
+          } @else if (!d.error) {
+            <button type="button" class="btn btn-ghost btn-sm" [attr.aria-label]="t.makeDefaultOf(d.name)" (click)="makeDefault(d)">{{ t.makeDefault }}</button>
+          }
+        </header>
+        @if (d.error) {
+          <p class="note" data-tone="error">{{ t.unreadable }}</p>
+        } @else {
+          <p class="big"><strong class="mono">{{ i18n.size(d.free) }}</strong> {{ t.free }} <span class="soft">{{ t.ofTotal(i18n.size(d.total)) }}</span></p>
+          <div class="bar" role="img" [attr.aria-label]="t.bar(i18n.size(sum(d.used)), i18n.size(d.other), i18n.size(d.free))">
+            <i class="parcelyard" [style.flex-basis.%]="share(sum(d.used), d.total)"></i><i class="other" [style.flex-basis.%]="share(d.other, d.total)"></i><i class="room"></i><i class="reserve" [style.flex-basis.%]="share(d.free - d.room, d.total)"></i>
+          </div>
+          <dl class="legend">
+            <div><dt><i class="parcelyard"></i>{{ t.parcelyard }}</dt><dd class="mono">{{ i18n.size(sum(d.used)) }}</dd></div>
+            <div [title]="t.otherHint"><dt><i class="other"></i>{{ t.other }}</dt><dd class="mono">{{ i18n.size(d.other) }}</dd></div>
+            <div><dt><i class="room"></i>{{ t.freeWord }}</dt><dd class="mono">{{ i18n.size(d.free) }}</dd></div>
+          </dl>
+          <p class="hint">{{ t.reserve(i18n.size(s.reserve)) }}</p>
+          <dl class="parts">
+            @for (p of parts(d); track p.name) {
+              <div><dt>@if (p.link) {<a [routerLink]="p.link">{{ p.name }}</a>} @else {{{ p.name }}}</dt><dd class="mono">{{ i18n.size(p.bytes) }}</dd></div>
+            }
+          </dl>
+        }
+        @if (d.health; as h) {
+          <div class="health">
+            <span class="state" [attr.data-state]="h.state === 'good' ? 'open' : h.state === 'warn' ? 'expired' : 'locked'">{{ t.healthStates[h.state] }}</span>
+            <dl>
+              @for (v of values(h); track v.name) {
+                <div><dt>{{ v.name }}</dt><dd class="mono">{{ v.text }}</dd></div>
+              }
+            </dl>
+            @for (r of h.reasons; track r) {
+              <p class="note" [attr.data-tone]="h.state === 'bad' ? 'error' : 'warn'">{{ t.healthReasons[r] }}</p>
+            }
+          </div>
+        } @else if (s.health.state === 'ok' || s.health.state === 'old') {
+          <p class="health hint">{{ t.healthNone }}</p>
+        }
+        <details>
+          <summary>{{ t.largest }}</summary>
+          <ol>
+            @for (f of d.largest; track f.id) {
+              <li><a class="plain cut" [routerLink]="f.folderId ? ['/admin/files', f.folderId] : ['/admin/files']">{{ f.name }}<small>{{ f.folder || t.topFolder }}</small></a><span class="mono">{{ i18n.size(f.size) }}</span></li>
+            } @empty {
+              <li class="soft">{{ t.noFiles }}</li>
+            }
+          </ol>
+        </details>
+      </section>
+    }
+    <section class="box disk" aria-label="Cloudflare R2">
+      <header><div class="name"><h2>R2</h2><small>Cloudflare</small></div></header>
+      @if (s.r2.enabled) {
+        <p class="big"><strong class="mono">{{ t.unlimited }}</strong> <span class="soft">{{ t.unlimitedText }}</span></p>
+        <div class="bar" role="img" [attr.aria-label]="t.budget(i18n.size(s.r2.bytes), i18n.size(s.r2.maxBytes))"><i class="parcelyard" [style.flex-basis.%]="share(s.r2.bytes, s.r2.maxBytes)"></i><i class="room"></i></div>
+        <dl class="legend">
+          <div><dt><i class="parcelyard"></i>{{ t.parcelyard }}</dt><dd class="mono">{{ t.budget(i18n.size(s.r2.bytes), i18n.size(s.r2.maxBytes)) }}</dd></div>
+        </dl>
+        <dl class="parts">
+          <div><dt>{{ t.costNow }}</dt><dd class="mono">{{ i18n.dollars(s.r2.cost) }}</dd></div>
+          <div><dt></dt><dd class="soft">{{ t.costMax(i18n.dollars(s.r2.maxCost)) }}</dd></div>
+        </dl>
+        @if (s.r2.error) {
+          <p class="note" data-tone="error">{{ i18n.t().settings.r2Error }} {{ s.r2.error }}</p>
+        }
+        <details>
+          <summary>{{ t.largest }}</summary>
+          <ol>
+            @for (f of s.r2.largest; track f.id) {
+              <li><a class="plain cut" [routerLink]="f.folderId ? ['/admin/files', f.folderId] : ['/admin/files']">{{ f.name }}<small>{{ f.folder || t.topFolder }}</small></a><span class="mono">{{ i18n.size(f.size) }}</span></li>
+            } @empty {
+              <li class="soft">{{ t.noFiles }}</li>
+            }
+          </ol>
+        </details>
+      } @else {
+        <p class="soft off">{{ t.r2Off }}</p>
+      }
+    </section>
+  </div>
+  @if (s.health.state === 'ok') {
+    <p class="hint age">{{ t.healthAt(ago(s.health.at)) }}</p>
+  }
+
+  <py-space-transfers class="box block" />
+
+  <section class="box block history" [attr.aria-label]="t.history">
+    <header>
+      <h2>{{ t.history }}</h2>
+      <div class="choices">
+        @if (places().length > 1) {
+          <div class="range" role="group" [attr.aria-label]="t.place">
+            @for (p of places(); track p.name) {
+              <button type="button" [class.is-on]="p === shown()" [attr.aria-pressed]="p === shown()" (click)="place.set(p.name)">{{ p.name }}</button>
+            }
+          </div>
+        }
+        <div class="range" role="group" [attr.aria-label]="t.range">
+          @for (n of [30, 90, 365]; track n) {
+            <button type="button" [class.is-on]="days() === n" [attr.aria-pressed]="days() === n" (click)="days.set(n)">{{ t.rangeDays(n) }}</button>
+          }
+        </div>
+      </div>
+    </header>
+    @if (points().length > 1) {
+      <dl class="legend keys">
+        <div><dt><i class="parcelyard"></i>{{ t.parcelyard }}</dt></div>
+        @if (shown().name !== 'R2') {
+          <div><dt><i class="other"></i>{{ t.other }}</dt></div>
+        }
+        <div class="mono delta">{{ change(points()) }}</div>
+      </dl>
+      <py-space-chart [days]="points()" [label]="t.history + ': ' + shown().name" />
+    } @else {
+      <p class="soft">{{ t.historyStart }}</p>
+    }
+  </section>
+
+  <py-space-speed class="box block" [space]="s" (changed)="load()" />
+  <py-space-forecast class="box block" [space]="s" />
+}

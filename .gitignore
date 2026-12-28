@@ -1,0 +1,8 @@
+/bin/
+/release/
+/*.log
+/data/
+/internal/ui/dist/*
+!/internal/ui/dist/.gitkeep
+.env
+.DS_Store

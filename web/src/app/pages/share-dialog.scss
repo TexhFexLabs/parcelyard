@@ -1,0 +1,21 @@
+.link { margin-top: 16px; }
+.secret { margin: 18px 0 6px; }
+.code + .hint { margin-top: 6px; }
+.top { display: flex; gap: 14px; margin-bottom: 20px; .field { flex: 1; margin: 0; } .version { flex: 0 0 130px; &:only-child { flex-basis: 200px; } } }
+fieldset { border: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 8px; }
+.files { border: 1px solid var(--rule); border-radius: var(--r-ui); margin-bottom: 4px; li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px 0 12px; & + li { border-top: 1px solid var(--rule); } }
+  .cut { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 500; } small { flex: none; font-size: 12px; color: var(--fg-2); } select { flex: none; width: 132px; min-height: 32px; font-size: 13px; } }
+.add { align-self: flex-start; margin-left: -10px; }
+.kinds { margin-bottom: 20px; .row { display: flex; padding: 2px; border: 1px solid var(--rule-2); border-radius: var(--r-ui); } label { flex: 1; display: grid; place-items: center; min-height: calc(var(--control) - 4px); padding: 0 8px; border-radius: 4px; font: 600 12px/1.2 var(--font-mono); letter-spacing: -0.02em; text-align: center; color: var(--fg-2); cursor: pointer; &:hover { color: var(--fg); } &.is-on { background: var(--fg); color: var(--bg); } &:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; } } .hint { margin-top: 8px; } }
+.rules py-link-rules { clear: both; }
+.rules { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--rule); legend { float: left; margin-bottom: 2px; } .hint { clear: both; } }
+.rules > .hint { margin-bottom: 6px; }
+.note { margin-top: 18px; }
+@media (max-width: 600px) {
+  .top { flex-direction: column; gap: 16px; .version, .version:only-child { flex: none; } }
+  .files li { flex-wrap: wrap; gap: 0 10px; padding-block: 6px; .cut { flex: 1 1 60%; } small { order: 0; } select { order: 3; width: auto; flex: 1; min-height: 40px; } button { order: 4; } }
+}
+.keep { clear: both; padding-top: 8px; }
+
+.here { align-items: center; margin-top: 0; b { flex: 1; min-width: 0; font-weight: 600; } py-icon { color: var(--fg-3); } }

@@ -1,0 +1,150 @@
+@let t = i18n.t().visit;
+<div class="sheet" [pyAccent]="data()?.accent ?? ''">
+  <main>
+    @if (locked()) {
+      <section class="gate">
+        <py-mark [size]="40" />
+        <h1>{{ t.protected }}</h1>
+        <p class="soft">{{ t.protectedText }}</p>
+        <form (ngSubmit)="unlock()">
+          <label class="field"><span class="label">{{ t.password }}</span><input #secret class="input" type="password" name="password" autocomplete="off" required [attr.aria-invalid]="!!error()" aria-describedby="problem" [(ngModel)]="password" /></label>
+          <button class="btn btn-primary btn-block" [disabled]="busy()">{{ t.unlock }}</button>
+        </form>
+        <div id="problem" role="alert">
+          @if (error()) {
+            <p class="note" data-tone="error">{{ error() }}</p>
+          }
+        </div>
+      </section>
+    } @else if (problem()) {
+      <section class="gate">
+        <py-mark [size]="40" />
+        <h1>{{ t.gone[problem()][0] }}</h1>
+        <p class="soft">{{ t.gone[problem()][1] }}</p>
+        @if (problem() === 'error') {
+          <button type="button" class="btn btn-outline" (click)="reload()">{{ i18n.t().retry }}</button>
+        }
+      </section>
+    } @else if (data()) {
+      @let d = data()!;
+      @let v = latest();
+      <py-share-face [name]="d.name" [description]="d.description" [cover]="d.cover ? '/api/share/' + slug() + '/cover?v=' + d.cover : ''">
+        @if (d.request; as r) {
+          <py-public-request get class="ask" [slug]="slug()" [request]="r" />
+        } @else {
+          <section get class="box get" [attr.aria-label]="t.download">
+            @if (folder(); as f) {
+              @if (f.zip) {
+                <a class="btn btn-primary btn-block big" [href]="f.zip" download (click)="begin('zip')"><py-mark [size]="20" [down]="started() === 'zip'" />{{ f.path.length > 1 ? i18n.t().guest.zipFolder : i18n.t().guest.zip }}</a>
+              }
+              <p class="sub"><span>{{ t.files(f.count) }}</span><span class="mono">{{ i18n.size(f.bytes) }}</span></p>
+              @if (f.count) {
+                <py-tech [size]="f.bytes" [pace]="d.pace ?? 0" />
+              }
+            } @else if (v) {
+              <p class="facts">
+                @if (v.label) {
+                  <b class="mono">{{ t.version(v.label) }}</b>
+                }
+                <span>{{ i18n.date(v.createdAt) }}</span>
+              </p>
+              @if (main(); as f) {
+                <a class="btn btn-primary btn-block big" [href]="f.url" download (click)="start(f)"><py-mark [size]="20" [down]="started() === f.id" />{{ f.platform ? t.downloadFor(names[f.platform]) : t.download }}</a>
+                <p class="sub"><span class="cut">{{ f.name }}</span><span class="mono">{{ i18n.size(f.size) }}</span></p>
+              } @else if (!others().length) {
+                @if (v.zip) {
+                  <a class="btn btn-primary btn-block big" [href]="v.zip" download (click)="begin('zip')"><py-mark [size]="20" [down]="started() === 'zip'" />{{ i18n.t().guest.zipAll(plain().length) }}</a>
+                  <p class="sub"><span>{{ i18n.t().guest.orSingle }}</span><span class="mono">{{ i18n.size(total()) }}</span></p>
+                } @else {
+                  <p class="sum"><b>{{ t.files(plain().length) }}</b><span class="mono">{{ i18n.size(total()) }}</span></p>
+                }
+              } @else if (onPhone) {
+                <p class="soft phone">{{ t.phoneHint }}</p>
+              }
+              @if (others().length) {
+                <ul class="others" [attr.aria-label]="t.otherSystems">
+                  @for (f of others(); track f.id) {
+                    <li><a class="btn btn-outline btn-block" [href]="f.url" download [attr.aria-label]="t.downloadFor(names[f.platform]) + ', ' + f.name" (click)="start(f)"><span>{{ main() ? names[f.platform] : t.downloadFor(names[f.platform]) }}</span><small class="mono">{{ i18n.size(f.size) }}</small></a></li>
+                  }
+                </ul>
+              }
+              <py-tech [size]="main()?.size ?? total()" [sha]="main()?.sha256 ?? ''" [pace]="d.pace ?? 0" />
+            }
+            @if (d.expiresAt || d.remaining !== undefined) {
+              <p class="limits">
+                @if (d.expiresAt) {
+                  <span><py-icon name="clock" [size]="14" />{{ t.expires(i18n.date(d.expiresAt)) }}</span>
+                }
+                @if (d.remaining !== undefined) {
+                  <span><py-icon name="download" [size]="14" />{{ t.remaining(d.remaining) }}</span>
+                }
+              </p>
+            }
+            <p class="sr" role="status">{{ started() ? t.started : '' }}</p>
+          </section>
+        }
+
+        <div more class="more">
+          @if (d.text) {
+            <section><py-page-text [text]="d.text" /></section>
+          }
+          @if (d.request && d.expiresAt) {
+            <p class="until"><py-icon name="clock" [size]="14" />{{ t.expires(i18n.date(d.expiresAt)) }}</p>
+          }
+          @if (folder(); as f) {
+            <py-public-folder [folder]="f" [base]="base()" (viewed)="look(f.files, $event)" (started)="begin($event)" />
+          }
+          @if (v) {
+            @if (v.notes) {
+              <section><h2>{{ t.whatsNew }}</h2><p class="lines notes">{{ v.notes }}</p></section>
+            }
+            @if (shown().length) {
+              <section>
+                <h2>{{ t.allFiles }}</h2>
+                @if (pictures().length > 1) {
+                  <py-public-files [files]="pictures()" [base]="base()" [tiles]="true" (viewed)="look(shown(), $event)" (started)="begin($event)" />
+                }
+                @if (listed().length) {
+                  <py-public-files [files]="listed()" [base]="base()" (viewed)="look(shown(), $event)" (started)="begin($event)" />
+                }
+              </section>
+            }
+            <details>
+              <summary><py-icon name="right" [size]="14" />{{ t.checksum }}</summary>
+              <p class="soft">{{ t.checksumText }}</p>
+              @for (f of v.files; track f.id) {
+                <div class="sums">
+                  <h3 class="cut">{{ f.name }}</h3>
+                  <div class="code"><code>{{ f.sha256 }}</code><py-copy [text]="f.sha256" [label]="t.checksumCopy" /></div>
+                  <div class="code"><code>{{ command(f) }}</code><py-copy [text]="command(f)" [label]="t.commandCopy" /></div>
+                </div>
+              }
+            </details>
+            @if (older().length) {
+              <details>
+                <summary><py-icon name="right" [size]="14" />{{ t.older }}</summary>
+                @for (o of older(); track $index) {
+                  <article>
+                    <p class="old"><b class="mono">{{ heading(o) }}</b>@if (o.label) {<span class="soft">{{ i18n.date(o.createdAt) }}</span>}</p>
+                    @if (o.notes) {
+                      <p class="soft lines">{{ o.notes }}</p>
+                    }
+                    <py-public-files [files]="o.files" [base]="base()" (viewed)="look(o.files, $event)" (started)="begin($event)" />
+                  </article>
+                }
+              </details>
+            }
+          }
+        </div>
+      </py-share-face>
+    }
+  </main>
+  <footer><a class="brand" routerLink="/"><py-mark [size]="16" />Parcelyard</a><py-prefs /></footer>
+</div>
+@if (viewable()) {
+  @defer (when !!viewing(); prefetch on idle) {
+    @if (viewing(); as v) {
+      <py-viewer [items]="v.items" [start]="v.start" [origin]="v.origin" (closed)="viewing.set(null)" />
+    }
+  }
+}

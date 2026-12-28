@@ -1,0 +1,16 @@
+# Copy to /etc/systemd/system. Which disks are meant is in /etc/default/parcelyard-disks, see docs/setup.md.
+[Unit]
+Description=Write down the condition of the disks for Parcelyard
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/parcelyard-disks
+ExecStart=/usr/local/sbin/parcelyard-disks /var/lib/parcelyard-disks/disks.json $DISKS
+StateDirectory=parcelyard-disks
+StateDirectoryMode=0755
+Nice=10
+PrivateTmp=true
+PrivateNetwork=true
+ProtectHome=true
+ProtectSystem=strict
+NoNewPrivileges=true

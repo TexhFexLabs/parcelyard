@@ -1,0 +1,114 @@
+@let t = i18n.t();
+<div class="page-head">
+  <h1>{{ t.users.title }}</h1>
+  <div class="page-actions"><button type="button" class="btn btn-primary" (click)="open('new')">{{ t.users.invite }}</button></div>
+</div>
+<section class="box" [attr.aria-label]="t.users.title">
+  @if (list(); as all) {
+    @if (all.length) {
+      <ul>
+        @for (u of all; track u.id) {
+          @let s = state(u);
+          <li>
+            <div class="who">
+              <b class="mono cut">{{ u.name }}</b>
+              <small>{{ t.users.roles[u.role] }}, {{ last(u) }}</small>
+            </div>
+            <div class="how">
+              <span class="state" [attr.data-state]="s.dot">{{ s.text }}</span>
+              @if (u.sharesLocked) {
+                <span class="state" data-state="locked">{{ t.users.states.shares }}</span>
+              }
+            </div>
+            <div class="room">
+              <p class="mono">{{ t.uploads.of(i18n.size(u.used), i18n.size(u.quota)) }}</p>
+              <div class="track" [class.is-full]="u.used >= u.quota" role="img" [attr.aria-label]="t.users.used(i18n.size(u.used), i18n.size(u.quota))"><div [style.width.%]="percent(u)"></div></div>
+            </div>
+            <py-menu [label]="t.files.menu(u.name)">
+              <button type="button" role="menuitem" (click)="open('edit', u)">{{ t.users.edit }}</button>
+              @if (!u.locked) {
+                <button type="button" role="menuitem" (click)="invite(u)">{{ u.access ? t.users.renew : t.users.newLink }}</button>
+              }
+              @if (u.invited) {
+                <button type="button" role="menuitem" (click)="withdraw(u)">{{ t.users.withdraw }}</button>
+              }
+              @if (u.locked) {
+                <button type="button" role="menuitem" (click)="change(u, { locked: false })">{{ t.users.unlock }}</button>
+              }
+              @if (u.sharesLocked) {
+                <button type="button" role="menuitem" (click)="change(u, { sharesLocked: false })">{{ t.users.openShares }}</button>
+              } @else {
+                <button type="button" role="menuitem" (click)="change(u, { sharesLocked: true })">{{ t.users.closeShares }}</button>
+              }
+              @if (!u.locked) {
+                <button type="button" role="menuitem" class="danger" (click)="open('lock', u)">{{ t.users.lock }}</button>
+              }
+              <button type="button" role="menuitem" class="danger" (click)="open('delete', u)">{{ t.delete }}</button>
+            </py-menu>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty"><h2>{{ t.users.empty }}</h2><p>{{ t.users.emptyText }}</p></div>
+    }
+  } @else {
+    <py-loading />
+  }
+</section>
+<div class="honest">
+  <h2>{{ t.users.privacy }}</h2>
+  <p>{{ t.users.privacyHidden }}</p>
+  <p>{{ t.users.privacyHonest }}</p>
+</div>
+
+@if (dialog(); as x) {
+  <py-dialog #d [heading]="link() ? t.users.linkTitle(x.user?.name ?? name()) : t.users.titles[x.kind](x.user?.name ?? '')" (closed)="dialog.set(null)">
+    @if (link(); as l) {
+      <p class="soft">{{ x.user?.access ? t.users.linkAgain : t.users.linkText }}</p>
+      <div class="code secret"><code>{{ l.url }}</code><py-copy [text]="l.url" /></div>
+      <p class="hint">{{ t.users.linkUntil(i18n.date(l.expiresAt)) }}</p>
+    } @else {
+      <form id="user-form" (ngSubmit)="submit(d)">
+        @switch (x.kind) {
+          @case ('lock') {
+            <p class="soft">{{ t.users.lockText }}</p>
+            <label class="line"><input type="checkbox" name="shares" [(ngModel)]="shares" /><span><b>{{ t.users.lockShares }}</b><small>{{ t.users.lockSharesText }}</small></span></label>
+          }
+          @case ('delete') {
+            <p class="soft">{{ t.users.deleteText }}</p>
+            <fieldset>
+              <legend class="label">{{ t.users.deleteFiles }}</legend>
+              <label class="line"><input type="radio" name="files" value="keep" [(ngModel)]="files" /><span><b>{{ t.users.deleteKeep }}</b><small>{{ t.users.deleteKeepText(x.user!.name) }}</small></span></label>
+              <label class="line"><input type="radio" name="files" value="trash" [(ngModel)]="files" /><span><b>{{ t.users.deleteTrash }}</b><small>{{ t.users.deleteTrashText }}</small></span></label>
+            </fieldset>
+          }
+          @default {
+            @if (x.kind === 'new') {
+              <label class="field"><span class="label">{{ t.signIn.name }}</span><input class="input mono" name="name" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus required maxlength="32" [(ngModel)]="name" /><span class="hint">{{ t.users.nameHint }}</span></label>
+            }
+            <fieldset class="field">
+              <legend class="label">{{ t.users.role }}</legend>
+              @for (r of $any(['member', 'reader']); track r) {
+                <label class="line"><input type="radio" name="role" [value]="r" [(ngModel)]="role" /><span><b>{{ t.users.roles[r] }}</b><small>{{ t.users.roleTexts[r] }}</small></span></label>
+              }
+            </fieldset>
+            <label class="field"><span class="label">{{ t.users.quota }}</span><span class="unit"><input class="input mono" type="number" name="room" min="0.1" max="1000000" step="any" inputmode="decimal" required [(ngModel)]="room" />GB</span><span class="hint">{{ t.users.quotaHint }}</span></label>
+          }
+        }
+        <div role="alert">
+          @if (error()) {
+            <p class="note" data-tone="error">{{ error() }}</p>
+          }
+        </div>
+      </form>
+    }
+    <ng-container actions>
+      @if (link()) {
+        <button type="button" class="btn btn-primary" (click)="d.close()">{{ t.close }}</button>
+      } @else {
+        <button type="button" class="btn btn-ghost" (click)="d.close()">{{ t.cancel }}</button>
+        <button form="user-form" class="btn" [class.btn-primary]="x.kind === 'new' || x.kind === 'edit'" [class.btn-danger]="x.kind === 'lock' || x.kind === 'delete'" [disabled]="busy() || !complete()">{{ x.kind === 'new' ? t.users.makeLink : x.kind === 'edit' ? t.save : x.kind === 'lock' ? t.users.lockNow : t.users.deleteNow }}</button>
+      }
+    </ng-container>
+  </py-dialog>
+}
