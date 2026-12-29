@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: make dist # your own build, puts its files into dist/
       - name: Get the command line
-        env: { VERSION: 0.1.0 }
+        env: { VERSION: 0.1.1 }
         run: |
           curl -fsSL "https://github.com/TexhFexLabs/parcelyard/releases/download/v$VERSION/parcelyard-$VERSION-linux-x86_64.tar.gz" | tar -xz
           mv "parcelyard-$VERSION-linux-x86_64/parcelyard" .

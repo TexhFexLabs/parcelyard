@@ -2,7 +2,7 @@
 export const REPO = 'https://github.com/TexhFexLabs/parcelyard';
 
 // The newest version, see deploy/release.sh.
-export const RELEASE = { version: '0.1.0', date: '2026-12-29' };
+export const RELEASE = { version: '0.1.1', date: '2026-12-29' };
 export const INSTALL = 'curl -fsSL https://parcelyard.dev/install.sh | sh';
 
 export const SYSTEMS = [

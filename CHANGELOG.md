@@ -2,6 +2,10 @@
 
 Versions follow [SemVer](https://semver.org). Before 1.0, a middle number may bring changes you have to know about. They are listed here first.
 
+## 0.1.1, 2026-12-29
+
+- The install script no longer shows warnings of `tar` on Linux
+
 ## 0.1.0, 2026-12-29
 
 The first public version, a beta.

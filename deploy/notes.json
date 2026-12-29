@@ -1,4 +1,4 @@
 {
-  "en": ["The first public version"],
-  "de": ["Die erste öffentliche Version"]
+  "en": ["The install script no longer shows warnings of tar on Linux", "The first version that servers can bring in by themselves"],
+  "de": ["Das Installationsskript zeigt unter Linux keine Warnungen von tar mehr", "Die erste Version, die sich Server selbst holen können"]
 }

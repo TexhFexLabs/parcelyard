@@ -9,7 +9,7 @@ version=${1:?Which version? For example: deploy/release.sh 0.1.0}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]] || { echo "A version looks like 0.1.0" >&2; exit 2; }
 out=$PWD/release/$version
 [ ! -e "$out" ] || { echo "$out exists already" >&2; exit 2; }
-export COPYFILE_DISABLE=1 # no files of macOS in the archives
+export COPYFILE_DISABLE=1 # nothing of macOS in the archives, tar on Linux complains about it
 make ui
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -23,13 +23,13 @@ for target in darwin/arm64 darwin/amd64 windows/amd64 windows/arm64 linux/amd64 
   program=parcelyard
   [ "$os" != windows ] || program=parcelyard.exe
   CGO_ENABLED=0 GOOS=$os GOARCH=$arch nice go build -trimpath -ldflags="-s -w -X main.version=$version" -o "$work/$name/$program" ./cmd/parcelyard
-  if [ "$os" = windows ]; then (cd "$work" && zip -qr "$out/$name.zip" "$name"); else tar -C "$work" -czf "$out/$name.tar.gz" "$name"; fi
+  if [ "$os" = windows ]; then (cd "$work" && zip -qr "$out/$name.zip" "$name"); else tar --no-xattrs -C "$work" -czf "$out/$name.tar.gz" "$name"; fi
 done
 # What install.sh puts on a server.
 mkdir -p "$work/parcelyard/deploy"
 cp install.sh compose.yaml .env.example LICENSE "$work/parcelyard/"
 cp deploy/install.sh deploy/ui.sh deploy/uninstall.sh deploy/backup.sh deploy/disks.sh deploy/parcelyard-disks.service deploy/parcelyard-disks.timer "$work/parcelyard/deploy/"
-tar -C "$work" -czf "$out/parcelyard-server.tar.gz" parcelyard
+tar --no-xattrs -C "$work" -czf "$out/parcelyard-server.tar.gz" parcelyard
 cd "$out"
 if command -v sha256sum >/dev/null; then sha256sum parcelyard-* > SHA256SUMS; else shasum -a 256 parcelyard-* > SHA256SUMS; fi
 ls -lh "$out"

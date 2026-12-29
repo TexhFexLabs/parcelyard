@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publishes a version. Before that: write CHANGELOG.md and deploy/notes.json (a few short lines for the web interface), enter
-# the version at RELEASE in website/content.mjs, commit, then
+# the version in website/content.mjs, docs/guide/*/command-line.md and examples/publish.yml, commit, then
 #   git tag -s v0.2.0 -m "Parcelyard 0.2.0" && git push origin main v0.2.0
 # GitHub builds the image from the tag. When that is through:
 #   deploy/publish.sh 0.2.0 <folder with the keys> [oldest image that can run it]
@@ -18,6 +18,10 @@ git tag -v "$tag" 2>/dev/null || { echo "$tag is not signed" >&2; exit 1; }
 docker manifest inspect "$image" >/dev/null || { echo "The image $image is not there yet, or not public" >&2; exit 1; }
 notes=$(awk -v v="$version" '/^## /{on = index($0, "## " v ",") == 1; next} on' CHANGELOG.md)
 [ -n "$notes" ] || { echo "CHANGELOG.md says nothing about $version" >&2; exit 1; }
+
+for f in website/content.mjs docs/guide/en/command-line.md docs/guide/de/command-line.md examples/publish.yml; do
+  grep -qF "$version" "$f" || { echo "$f names another version" >&2; exit 1; }
+done
 
 out=release/$version
 [ -d "$out" ] || deploy/release.sh "$version"

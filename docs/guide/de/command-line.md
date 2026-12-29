@@ -5,8 +5,8 @@ Ein Programm für macOS, Windows und Linux. Es lädt hoch, holt herunter und gib
 Auf dem Mac wird ein Programm, das über den Browser kam, zuerst blockiert, weil es nicht von Apple unterschrieben ist. Ohne Browser geht es sofort:
 
 ```bash
-curl -fsSL https://github.com/TexhFexLabs/parcelyard/releases/download/v0.1.0/parcelyard-0.1.0-macos-arm64.tar.gz | tar -xz
-sudo mv parcelyard-0.1.0-macos-arm64/parcelyard /usr/local/bin/
+curl -fsSL https://github.com/TexhFexLabs/parcelyard/releases/download/v0.1.1/parcelyard-0.1.1-macos-arm64.tar.gz | tar -xz
+sudo mv parcelyard-0.1.1-macos-arm64/parcelyard /usr/local/bin/
 ```
 
 Für einen Intel-Mac oder Linux nimm den Dateinamen von der Seite der Veröffentlichungen.
