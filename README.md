@@ -9,7 +9,7 @@ Send files from your own server. You upload a file and send a link. Whoever has 
   <img src="docs/images/page-light.webp" alt="A download page with a cover picture, a description, what is new, and a button to download for Mac">
 </picture>
 
-> **Beta.** It is tested and in daily use, but details can still change between versions. Keep a second copy of files that matter to you.
+> **Beta.** It is tested, but it is new, and details can still change between versions. Keep a second copy of files that matter to you.
 
 ## Install
 
